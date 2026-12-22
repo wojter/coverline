@@ -12,6 +12,8 @@ log = logging.getLogger("coverline")
 
 SigningKeyLookup = Callable[[str], Any]
 
+CLOCK_LEEWAY_SECONDS = 3
+
 
 def jwks_signing_key(settings: Settings) -> SigningKeyLookup:
     client = PyJWKClient(f"{settings.cf_team_domain}/cdn-cgi/access/certs", cache_keys=True)
@@ -38,6 +40,7 @@ def require_device(request: Request) -> str:
             algorithms=["RS256"],
             audience=settings.cf_access_aud,
             issuer=settings.cf_team_domain,
+            leeway=CLOCK_LEEWAY_SECONDS,
             options={"require": ["exp", "iss", "aud"]},
         )
     except jwt.PyJWTError:

@@ -41,6 +41,22 @@ def test_bad_token_is_401(cf_client, make_token, other_private_key, build):
     assert response.status_code == 401
 
 
+def test_token_issued_slightly_in_the_future_is_accepted(cf_client, make_token):
+    token = make_token(claims={"iat": datetime.now(UTC) + timedelta(seconds=2)})
+
+    response = cf_client.get("/api/me", headers={HEADER: token})
+
+    assert response.status_code == 200
+
+
+def test_token_issued_far_in_the_future_is_rejected(cf_client, make_token):
+    token = make_token(claims={"iat": datetime.now(UTC) + timedelta(seconds=10)})
+
+    response = cf_client.get("/api/me", headers={HEADER: token})
+
+    assert response.status_code == 401
+
+
 def test_rejection_is_logged_without_the_token(cf_client, make_token, caplog):
     token = make_token(claims={"common_name": "unknown"})
     with caplog.at_level(logging.INFO, logger="coverline"):
