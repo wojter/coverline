@@ -174,16 +174,16 @@ Two-stage plan to move off the home laptop to $0/mo serverless hosting while kee
 - **W3 Read-only DB migration helper** (`worker/scripts/export_sqlite.py`)
   - Opens `./data/coverline.db` strictly read-only (`?immutable=1`), verifies `integrity_check` and `user_version == 1`, exports dataset + full `history` JSON without ever writing to the source DB.
   - Done when: tested end-to-end against a test SQLite DB and verified read-only against `./data/coverline.db`.
-- **W4 Release, backup & monitoring** (`.github/workflows/deploy.yml`, `.github/workflows/backup.yml`, `docs/cloudflare.md`)
+- **W4 Release workflow & monitoring/cutover docs** (`.github/workflows/deploy.yml`, `docs/cloudflare.md`)
   - GitHub Actions `deploy.yml` runs `make check` and deploys Worker + Static Assets via `wrangler deploy` on push to `master` or manual dispatch.
-  - GitHub Actions `backup.yml` runs daily (cron + manual): fetches `/api/export.json`, validates structure, encrypts with `age` public key, uploads to free B2/R2 storage, and pings Healthchecks.io dead-man's-switch.
   - `docs/cloudflare.md` documents Cloudflare secrets, GitHub Actions secrets, data migration from `./data/coverline.db`, free uptime monitoring (UptimeRobot/Better Stack + Access Bypass for `/api/health`), and zero-downtime cutover from tunnel CNAME to Worker Custom Domain (`coverline.wter.pl`).
-  - Done when: workflows validate cleanly and `make check` is green.
+  - Done when: workflow validates cleanly and `make check` is green.
 
-### Stage 2 – Invite-only multi-user accounts (deferred, after Stage 1 cutover)
+### Next phases (deferred, after Stage 1 cutover)
 
-- Add Cloudflare D1 (`--jurisdiction eu`) for `users`, `invites`, `sessions`, `passkeys`, `otp_codes`, and `app_config` (`registration_mode = 'invite_only'`, `max_users`).
-- Route each authenticated user to `env.USER_DB.jurisdiction("eu").getByName(userId)` (zero changes to the SQLite data schema).
-- Replace Cloudflare Access device tokens with first-party 6-digit email OTP (Resend free tier) + WebAuthn passkeys; clear IndexedDB on logout / user switch; add account deletion + minimal invite management (admin restricted via `ADMIN_EMAILS` + Cloudflare Access).
-- Add automated encrypted offsite backup (GitHub Actions + `age` + Backblaze B2 free 10 GB + Healthchecks.io).
+- **Offsite backup automation:** daily GitHub Actions export of `/api/export.json`, integrity validation, `age` public-key encryption, upload to free Backblaze B2 (10 GB) / R2, and Healthchecks.io dead-man's-switch.
+- **Stage 2 – Invite-only multi-user accounts:**
+  - Add Cloudflare D1 (`--jurisdiction eu`) for `users`, `invites`, `sessions`, `passkeys`, `otp_codes`, and `app_config` (`registration_mode = 'invite_only'`, `max_users`).
+  - Route each authenticated user to `env.USER_DB.jurisdiction("eu").getByName(userId)` (zero changes to the SQLite data schema).
+  - Replace Cloudflare Access device tokens with first-party 6-digit email OTP (Resend free tier) + WebAuthn passkeys; clear IndexedDB on logout / user switch; add account deletion + minimal invite management (admin restricted via `ADMIN_EMAILS` + Cloudflare Access).
 
