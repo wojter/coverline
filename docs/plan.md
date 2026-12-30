@@ -207,3 +207,17 @@ Stage 1 removes what is no longer used; stage 2 simplifies the UI code. Each tas
 
 - **R6 Test review** – drop tests of trivial wrappers and cases already in `ops.cases.json`; add tests for automatic sync retry, auth on every data route, exclude clearing the mark, and literal `t()` keys existing in the translations.
   - Done when: each new test fails on the bug it guards against; `make check` is green.
+
+---
+
+## Phase 7 – Cervix observation and day comment (D27, branch `feat/cervix-comment`)
+
+Spec changes: 2.1 (cervix fields, `mark_cervix`, `chart_note` max 40, no day `notes`), 2.3 (cervix peak, +3), 2.4 (cervix codes), F1–F6, 6.16, 7. One commit per task; each task updates the docs it affects.
+
+- **C1 Schema and op rules** – `worker/src/schema.ts` (numbered migrations, step 1 → 2 per D27), `worker/src/store.ts` (`/api/import` drops `days.notes` from a schema 1 export), `domain/types.ts` (cervix codes, `CERVIX_MARK`, `DayRow`, seed setting `show_chart_notes`), `data/apply.ts` (day rules, limit 40, setting rule), `data/db.ts` (`meta.schema` and the client migration), `fixtures/ops.cases.json` (cervix codes and mark, 40/41 characters, `notes` rejected, setting).
+  - Done when: a schema 1 database with data migrates to 2 with every other value kept; a schema 1 export imports; stored client data and outbox migrate offline; `make check` is green.
+- **C2 Domain** – `marks.ts` (cervix track with the same rules as mucus: move within the cycle, duplicates, order; `cervix_peak`, +3), `stats.ts` (cervix peak per cycle), `csv.ts` (cervix columns and mark, no notes column), with tests.
+- **C3 i18n** – labels for the cervix fields, codes, chart letters, mark track, the F6 toggle; remove the notes keys.
+- **C4 Forms** – F2: Szyjka macicy section, cervix mark chips, Komentarz `n/40`, no notes field. F1: cervix chips in the quick form.
+- **C5 Chart, calendar, stats, settings** – F3: cervix peak row and the two cervix rows (position + opening, firmness) with the symbols from ui-guide, Szyjka track in the count-mark mode, cervix peak and +3 in the summary, legend and print; `chart_note` hidden when `show_chart_notes` is false. F4: outlined cervix "P" badge and legend. F5: cervix peak column. F6: "Karta" card with the toggle.
+  - Done when: `make check` is green; checked in `make dev-api` + `make dev-web` on mobile width, both themes, and in a black-and-white print preview.

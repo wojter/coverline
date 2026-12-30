@@ -158,7 +158,7 @@ Where the spec leaves room, it is read as follows:
 
 ## D20. Runtime configuration and API details
 
-- **Status:** proposed
+- **Status:** accepted (owner)
 - **Decision:**
   - Environment: `ENV` (`dev` or `prod`), `AUTH_MODE` (`cloudflare` or `dev`), `DEV_IDENTITY`, `CF_TEAM_DOMAIN` (`https://<team>.cloudflareaccess.com`, also the expected `iss`), `CF_ACCESS_AUD`, `ALLOWED_SERVICE_TOKENS`, `DATA_DIR` (database `coverline.db`, backups in `backup/`), `STATIC_DIR` (the built PWA).
   - `POST /api/sync` takes `{"ops": [...]}`. `GET /api/health` returns the plain text `ok`.
@@ -168,13 +168,13 @@ Where the spec leaves room, it is read as follows:
 
 ## D21. Spike gate deferred
 
-- **Status:** proposed
+- **Status:** accepted (owner)
 - **Decision:** the app is built before spikes S1–S3 (plan 1.4) are run on the phones. The chart sizing constants are provisional until S3 is printed.
 - **Why:** the owner asked to see the whole app first. S1 and S2 need the deployed tunnel and both phones; their results may still change D4 or D1.
 
 ## D22. Bleeding is one code plus staining and spotting
 
-- **Status:** proposed
+- **Status:** accepted (owner)
 - **Decision:**
   - `bleeding` takes `bleeding`, `staining` or `spotting`, as on the paper card (Krwawienie / brudzenie / plamienie). `light`, `medium` and `heavy` are removed.
   - The chart shows a letter in the bleeding row instead of a coloured square: PL `K` / `B` / `P`, EN `B` / `St` / `Sp` (`codes.bleedingSymbol`). The letters survive a black-and-white print.
@@ -185,7 +185,7 @@ Where the spec leaves room, it is read as follows:
 
 ## D23. Connect screen gates the app until a token is stored
 
-- **Status:** proposed
+- **Status:** accepted (owner)
 - **Decision:**
   - While the device has no token, the app renders only a connect screen (no navigation, no views). `ready` (set once IndexedDB is read) keeps the UI blank until then, so a connected device never flashes the screen.
   - The gate depends on the stored token only, not on the server. A device with a token opens the app offline. A token the server later refuses keeps the app open with the token banner (the outbox stays safe) and Settings / Disconnect leads back to the connect screen.
@@ -195,7 +195,7 @@ Where the spec leaves room, it is read as follows:
 
 ## D24. Day forms save on their own
 
-- **Status:** proposed
+- **Status:** accepted (owner)
 - **Decision:**
   - F1 and F2 save without the Save button. A chip, toggle or mark saves as soon as it is tapped. A temperature saves when its field loses focus or on Enter, never while typing (`364` would otherwise be stored as 36.40 on the way to `3645`).
   - Any input still unsaved is saved when the form unmounts (other view, other day in F2) and when the page becomes hidden (`visibilitychange`).
@@ -235,3 +235,19 @@ Where the spec leaves room, it is read as follows:
 - **Why:** production has run on the Worker since the D25 cutover. A second server doubled the code, the tests, the CI toolchain and the docs for a rollback that git already provides.
 - **Accepted trade-off:** there is no automated offsite backup until it is added in a later phase.
 - **Supersedes:** D3; the "keep the Python `backend/`" point of D25.
+
+## D27. Numbered schema migrations: day notes out, cervix in
+
+- **Status:** accepted (owner)
+- **Decision:**
+  - The Worker's `migrate()` runs numbered steps from `meta.schema_version` up to `SCHEMA_VERSION`, each in its own transaction, instead of refusing every version but the current one. A newer stored version is still refused.
+  - Step 1 → 2 rebuilds `days` (create, copy, drop, rename), because SQLite cannot change a `CHECK`: `chart_note` up to 40, cervix columns `cervix_position`, `cervix_opening`, `cervix_firmness`, `mark_cervix` added, `notes` dropped without copying (the owner confirmed there are no day notes). It also seeds the `show_chart_notes` setting. `history` is left as it is.
+  - The client keeps its own data schema in `meta.schema` and migrates `data`, `outbox` and `failed` in place on start (architecture 6), so an offline phone still opens with its data.
+  - `/api/import` accepts a schema 1 export and drops `days.notes`, so older exports stay restorable.
+  - `show_chart_notes` is a synced setting in `settings`, not a per-device `meta` value like language and theme (D16): it changes what the card shows, which should match on every device and in print.
+- **Why:** the first schema change since production. Durable Object data cannot be recreated from scratch, and a client must not need the network to open after an update.
+- **Rejected alternatives:**
+  - Keep `days.notes` as an unused column: a dead field in the wire format, validation and CSV forever.
+  - `ALTER TABLE ... DROP COLUMN` / `ADD COLUMN` only: the `chart_note` limit stays at 30.
+  - Clear the client cache and refetch: the app would open empty while offline.
+- **Accepted trade-off:** a device still running the old app version rejects its own day edits locally (`cervix_*: unknown field`) once it has synced the new data, until the user taps the update toast. After a deploy, update the app on every device.
