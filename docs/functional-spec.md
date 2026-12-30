@@ -290,7 +290,7 @@ Source evaluation, per source independently and shown side by side, to help choo
 
 - **Sources / Pomiary (2):**
   - name: free text, e.g. "Pomiar termometrem X". Defaults are "Pomiar 1" / "Pomiar 2" (EN: "Measurement 1" / "Measurement 2").
-  - site (`oral`, `vaginal`, `finger`, `wrist`, `other`), colour (one row of swatches), marker shape
+  - site (`oral`, `vaginal`, `finger`, `wrist`, `other`), colour and marker shape (each one row of swatches)
   - each source is a card collapsed to its name, site and range; tap it to edit the rest
   - valid temperature range (defaults from the site, editable)
   - The name and site are shown everywhere: forms, chart legend, stats, export.

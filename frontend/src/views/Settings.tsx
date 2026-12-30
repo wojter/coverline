@@ -11,7 +11,7 @@ import { changeLanguage, changeTheme, disconnect, exportJson, retryFailed, disca
 import { cycles, data, device, failed, lastSaved, meta, outbox, syncState, theme } from '../data/state';
 import { buildCsv } from '../domain/csv';
 import { defaultRange } from '../domain/tempInput';
-import { INTENTION, MARKER, SITE, SOURCE_IDS, type Intention, type Marker, type Site, type SourceId } from '../domain/types';
+import { INTENTION, MARKER, SITE, SOURCE_IDS, type Intention, type Site, type SourceId } from '../domain/types';
 import { formatTemp, lang, t, type Lang } from '../i18n';
 import { parseTempInput } from '../domain/tempInput';
 
@@ -106,13 +106,13 @@ function SourceEditor({ id }: { id: SourceId }) {
           </div>
         </FieldGroup>
         <FieldGroup title={t('settings.sources.marker')}>
-          <PillChoice<Marker>
-            options={MARKER}
-            value={row.marker}
-            label={(code) => t(`codes.marker.${code}`)}
-            onChange={(marker) => marker && put({ marker })}
-            ariaLabel={t('settings.sources.marker')}
-          />
+          <div class="grid grid-cols-4 gap-2" role="group" aria-label={t('settings.sources.marker')}>
+            {MARKER.map((marker) => (
+              <button key={marker} type="button" aria-label={t(`codes.marker.${marker}`)} aria-pressed={row.marker === marker} class={`btn min-h-11 rounded-full ${row.marker === marker ? 'btn-primary' : 'border-base-300 bg-base-100 hover:border-primary'}`} onClick={() => put({ marker })}>
+                <SourceMarker marker={marker} color="currentColor" size={20} />
+              </button>
+            ))}
+          </div>
         </FieldGroup>
         <FieldGroup title={t('settings.sources.range')}>
           <div class="grid grid-cols-[1fr_1fr_auto] gap-2">
