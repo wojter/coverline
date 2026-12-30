@@ -77,8 +77,9 @@
   --color-ink: #2b2520;
 }
 
-.safe-bottom {
-  padding-bottom: env(safe-area-inset-bottom);
+:root {
+  --root-bg: var(--color-base-200);
+  --dock-bottom: max(0.5rem, calc(env(safe-area-inset-bottom) - 1.25rem));
 }
 
 @page {

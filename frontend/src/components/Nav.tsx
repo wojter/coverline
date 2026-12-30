@@ -16,7 +16,7 @@ function isActive(path: string, href: string): boolean {
 // Floating bottom bar on phones. Hidden in print.
 export function Dock({ path }: { path: string }) {
   return (
-    <nav class="dock dock-sm inset-x-3 bottom-3 w-auto rounded-box border border-base-300 bg-base-100 shadow-lg safe-bottom print:hidden lg:hidden">
+    <nav class="dock dock-sm inset-x-3 bottom-(--dock-bottom) h-14 w-auto rounded-box border border-base-300 bg-base-100 pb-0 shadow-lg print:hidden lg:hidden">
       {TABS.map(({ href, label, Icon }) => (
         <a key={href} href={href} class={isActive(path, href) ? 'dock-active text-primary' : undefined}>
           <Icon size={20} aria-hidden="true" />
