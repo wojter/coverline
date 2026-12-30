@@ -319,12 +319,13 @@ describe('auth', () => {
 
 describe('http, health, export, and import', () => {
   it('checks SQLite in /api/health and sets security headers on every response', async () => {
-    const { req, store } = makeClient(CF_ENV);
+    const { req, store } = makeClient({ ...CF_ENV, APP_VERSION: 'v0.1.0' });
     const health = await req('/api/health');
     expect(health.status).toBe(200);
     expect(await health.text()).toBe('ok');
     expect(health.headers.get('content-type')).toMatch(/^text\/plain/);
     expect(health.headers.get('cache-control')).toBe('no-store');
+    expect(health.headers.get('x-app-version')).toBe('v0.1.0');
 
     const unauth = await req('/api/me');
     const missing = await req('/api/nope');
