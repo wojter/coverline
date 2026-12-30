@@ -77,6 +77,7 @@ Optional repository variable `HEALTH_URL` = `https://coverline.<domain>/api/heal
 
 - **Logs:** `observability` in `wrangler.jsonc` enables Workers Logs in the dashboard (events only, no field values, A8).
 - **Self-healing:** `UserStore` calls `ctx.abort()` on an unexpected storage error, so the runtime starts a fresh instance on the same durable SQLite.
+- **Agents (MCP):** `.devin/mcp_config.json` connects coding agents to the Cloudflare API MCP server (`https://mcp.cloudflare.com/mcp`, OAuth on first use). Grant at least **Workers Observability** and **Workers Scripts: Read**. Through it an agent can query the Worker logs (`workers/observability/telemetry/query`, filter `$metadata.service = coverline`), list detected issues and check deployments. Logs hold events only, never field values (A8).
 - **Uptime:** point a free monitor (UptimeRobot or Better Stack, 5-minute interval) at `https://coverline.<domain>/api/health`, expecting HTTP `200` and body `ok`.
 
 ## 7. Backup and restore

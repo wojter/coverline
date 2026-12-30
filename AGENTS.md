@@ -23,7 +23,7 @@ Offline-first PWA (Preact + TypeScript) with a Cloudflare Worker as the sync ser
 - `make check` – typecheck, tests, build; must be green before a task is done
 - `make dev-api` + `make dev-web` – local Worker (`:8787`) and Vite (`:5173`); `make dev-seed` loads demo data
 
-Merging to `master` deploys to production.
+Merging to `master` deploys to production. Production logs and deployments: Cloudflare MCP server in `.devin/mcp_config.json` (see `docs/cloudflare.md` §6).
 
 ## Commits
 
