@@ -5,6 +5,7 @@ import { Card } from '../components/Card';
 import { SourceMarker, sourceName } from '../components/SourceMarker';
 import { PillChoice } from '../components/Chips';
 import { FieldGroup } from '../components/FieldGroup';
+import { ToggleRow } from '../components/ToggleRow';
 import { SOURCE_SWATCHES } from '../components/tokens';
 import { changeLanguage, changeTheme, disconnect, exportJson, retryFailed, discardFailed, save, syncNow } from '../data/store';
 import { cycles, data, device, failed, lastSaved, meta, outbox, syncState, theme } from '../data/state';
@@ -26,6 +27,7 @@ export default function Settings() {
         <LanguageCard />
         <ThemeCard />
         <CycleCard />
+        <ChartCard />
         <DataCard />
         <ConnectionCard />
       </div>
@@ -181,6 +183,19 @@ function CycleCard() {
         </div>
         <p class="text-xs opacity-70">{t('settings.cycle.statsNHint')}</p>
       </label>
+    </Card>
+  );
+}
+
+function ChartCard() {
+  return (
+    <Card title={t('settings.chart.title')}>
+      <ToggleRow
+        label={t('settings.chart.showNotes')}
+        checked={data.value.settings.show_chart_notes}
+        onChange={(value) => void save([{ entity: 'setting', key: 'show_chart_notes', set: { value } }])}
+      />
+      <p class="text-xs opacity-70">{t('settings.chart.showNotesHint')}</p>
     </Card>
   );
 }

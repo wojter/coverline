@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   CHART,
+  cervixY,
   chartDays,
   chartZoom,
   columnCenter,
   curveSegments,
   mucusRowMatch,
   ROW_KEYS,
+  rowGroup,
   rowLayout,
   rowTint,
   tempBands,
@@ -37,9 +39,10 @@ describe('chartDays', () => {
 });
 
 describe('rowTint', () => {
-  it('shades peak and fertile darker, highly fertile mucus rows lighter, and keeps cycleDay and bleeding white', () => {
+  it('shades the peaks and fertile darker, highly fertile mucus rows lighter, and keeps cycleDay and bleeding white', () => {
     const shaded = ROW_KEYS.filter((key) => rowTint(key) !== null);
-    expect(shaded).toEqual(['peak', 'wet', 'stretchy', 'clear', 'fertile']);
+    expect(shaded).toEqual(['peak', 'wet', 'stretchy', 'clear', 'cervixPeak', 'fertile']);
+    expect(rowTint('cervixPeak')?.opacity).toBe(rowTint('peak')?.opacity);
     expect(rowTint('peak')?.opacity).toBeGreaterThan(rowTint('wet')?.opacity ?? 0);
     expect(rowTint('fertile')?.opacity).toBe(rowTint('peak')?.opacity);
     expect(rowTint('cycleDay')).toBeNull();
@@ -77,6 +80,8 @@ describe('row layout', () => {
     const temp = rows.find((r) => r.key === 'temp');
     expect(temp?.height).toBe((140 / 5 + 1) * CHART.tempStep);
     expect(rows.at(-1)?.key).toBe('disturbances');
+    expect(rows.map((r) => r.key).slice(12, 16)).toEqual(['atypical', 'cervixPeak', 'cervixPosition', 'cervixFirmness']);
+    expect(rows.find((r) => r.key === 'cervixPosition')?.height).toBe(CHART.cervixRow);
     rows.slice(1).forEach((row, i) => expect(row.y).toBe(rows[i].y + rows[i].height));
   });
 
@@ -86,6 +91,22 @@ describe('row layout', () => {
     expect(tempY(scale, 3650)).toBeGreaterThan(tempY(scale, 3700));
     expect(valueAtY(scale, tempY(scale, 3645))).toBe(3645);
     expect(valueAtY(scale, -100)).toBe(3720);
+  });
+});
+
+describe('cervix rows', () => {
+  it('groups position and opening with firmness under one header, like the mucus rows', () => {
+    expect(rowGroup('cervixPosition')).toBe('cervix');
+    expect(rowGroup('cervixFirmness')).toBe('cervix');
+    expect(rowGroup('cervixPeak')).toBeNull();
+    expect(rowGroup('dry')).toBe('mucus');
+  });
+
+  it('draws high at the top, low at the bottom and an unknown position in the middle', () => {
+    expect(cervixY('high')).toBeLessThan(cervixY('medium'));
+    expect(cervixY('medium')).toBeLessThan(cervixY('low'));
+    expect(cervixY(null)).toBe(cervixY('medium'));
+    expect(cervixY('low')).toBeLessThan(CHART.cervixRow);
   });
 });
 

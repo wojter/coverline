@@ -1,6 +1,6 @@
 // Pure chart geometry. Sizes are provisional until spike S3 (decision D21).
 import { daysInRange } from '../../domain/dates';
-import type { DayRow } from '../../domain/types';
+import type { CervixPosition, DayRow } from '../../domain/types';
 
 export const CHART = {
   columnWidth: 26,
@@ -15,6 +15,7 @@ export const CHART = {
   tempStepValue: 5,
   tempMargin: 10,
   symbolRow: 18,
+  cervixRow: 27,
   minColumns: 40,
   defaultMin: 3580,
   defaultMax: 3720,
@@ -72,6 +73,9 @@ export const ROW_KEYS = [
   'cloudy',
   'dry',
   'atypical',
+  'cervixPeak',
+  'cervixPosition',
+  'cervixFirmness',
   'ovulationPain',
   'breastTension',
   'fertile',
@@ -79,6 +83,28 @@ export const ROW_KEYS = [
   'disturbances',
 ] as const;
 export type RowKey = (typeof ROW_KEYS)[number];
+
+// Rows that share a group header in the label column, as on the paper card.
+export const ROW_GROUPS = {
+  mucus: ['wet', 'stretchy', 'clear', 'moist', 'sticky', 'cloudy', 'dry'],
+  cervix: ['cervixPosition', 'cervixFirmness'],
+} as const satisfies Record<string, readonly RowKey[]>;
+export type RowGroup = keyof typeof ROW_GROUPS;
+
+export function rowGroup(key: RowKey): RowGroup | null {
+  if ((ROW_GROUPS.mucus as readonly RowKey[]).includes(key)) return 'mucus';
+  if ((ROW_GROUPS.cervix as readonly RowKey[]).includes(key)) return 'cervix';
+  return null;
+}
+
+// Centre of the cervix circle, from the top of its row: high at the top, low at the bottom.
+// Without a recorded position the circle sits in the middle.
+export function cervixY(position: CervixPosition | null): number {
+  const edge = 7;
+  if (position === 'high') return edge;
+  if (position === 'low') return CHART.cervixRow - edge;
+  return CHART.cervixRow / 2;
+}
 
 // Mucus rows in card order. Each matches one sensation or feature code.
 export function mucusRowMatch(key: RowKey, day: DayRow): boolean {
@@ -135,7 +161,7 @@ export function tempHeight(scale: TempScale): number {
 export function rowLayout(scale: TempScale): RowBox[] {
   let y = 0;
   return ROW_KEYS.map((key) => {
-    const height = key === 'temp' ? tempHeight(scale) : CHART.symbolRow;
+    const height = key === 'temp' ? tempHeight(scale) : key === 'cervixPosition' ? CHART.cervixRow : CHART.symbolRow;
     const box = { key, y, height };
     y += height;
     return box;
@@ -178,6 +204,7 @@ const ROW_TINTS: Partial<Record<RowKey, { opacity: number }>> = {
   wet: { opacity: CHART.lightTint },
   stretchy: { opacity: CHART.lightTint },
   clear: { opacity: CHART.lightTint },
+  cervixPeak: { opacity: CHART.darkTint },
   fertile: { opacity: CHART.darkTint },
 };
 

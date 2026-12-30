@@ -13,7 +13,7 @@ import { Heading } from '../components/Heading';
 import { TokenBanner } from '../components/TokenBanner';
 import { cycles, data } from '../data/state';
 import { save } from '../data/store';
-import { assignMarkOps, isSourceTrack, markOf, removeMarkOps, tempKey, trackMarks, type Track } from '../domain/marks';
+import { TRACKS, assignMarkOps, isSourceTrack, markOf, removeMarkOps, tempKey, trackMarks, type Track } from '../domain/marks';
 import { CHART } from '../components/chart/layout';
 import { type Cycle, cycleAt, datesOutsideCycle, moveStartOps, setEndDateOps } from '../domain/cycles';
 import { daysBetween, isDate, today } from '../domain/dates';
@@ -166,7 +166,7 @@ function CycleScreen({ cycle, today: now }: { cycle: Cycle; today: string }) {
       </div>
 
       <section class="card -mx-3 rounded-box border border-base-300 bg-base-100 p-1 sm:mx-0 sm:p-2 lg:w-[min(100vw_-_4rem,_80rem)] lg:self-center print:hidden" ref={scrollRef}>
-        <Chart cycle={cycle} data={chartData} today={now} visible={visible} mode="screen" onGridTap={onGridTap} />
+        <Chart cycle={cycle} data={chartData} today={now} visible={visible} mode="screen" showNotes={data.value.settings.show_chart_notes} onGridTap={onGridTap} />
       </section>
 
       {modeHint && <p class="alert rounded-box text-sm print:hidden">{modeHint}</p>}
@@ -188,7 +188,7 @@ function CycleScreen({ cycle, today: now }: { cycle: Cycle; today: string }) {
         )}
         {mode === 'marks' && (
           <div class="flex flex-col gap-3">
-            <PillChoice<Track> options={['mucus', '1', '2'] as const} value={track} label={(id) => (isSourceTrack(id) ? sourceName(id) : t('chart.track.mucus'))} onChange={(value) => setTrack(value ?? 'mucus')} ariaLabel={t('chart.track.title')} />
+            <PillChoice<Track> options={TRACKS} value={track} label={(id) => (isSourceTrack(id) ? sourceName(id) : t(`chart.track.${id}`))} onChange={(value) => setTrack(value ?? 'mucus')} ariaLabel={t('chart.track.title')} />
             <PillChoice<string> options={trackMarks(track)} value={markValue} label={(code) => code} onChange={(code) => code && setMarkValue(code)} ariaLabel={t('chart.track.title')} />
           </div>
         )}
@@ -261,6 +261,8 @@ function summaryRows(cycle: Cycle, summary: CycleSummary): [string, string | nul
     [t('computed.lastMenstruation'), summary.lastMenstruationDay ? formatDate(summary.lastMenstruationDay, 'short') : null],
     [t('computed.mucusPeak'), summary.mucusPeak ? `${formatDate(summary.mucusPeak, 'short')} · ${summary.mucusPeakCycleDay}` : null],
     [t('computed.mucusPeakPlus3'), summary.mucusPeakPlus3 ? formatDate(summary.mucusPeakPlus3, 'short') : null],
+    [t('computed.cervixPeak'), summary.cervixPeak ? `${formatDate(summary.cervixPeak, 'short')} · ${summary.cervixPeakCycleDay}` : null],
+    [t('computed.cervixPeakPlus3'), summary.cervixPeakPlus3 ? formatDate(summary.cervixPeakPlus3, 'short') : null],
     [t('field.fertileDays'), cycle.row.fertile_start && cycle.row.fertile_end ? `${formatDate(cycle.row.fertile_start, 'short')} – ${formatDate(cycle.row.fertile_end, 'short')}` : null],
     [t('computed.shortestLongest', { n: data.value.settings.stats_n }), summary.cyclesUsed ? `${summary.shortest} / ${summary.longest} ${t('computed.fromCycles', { count: summary.cyclesUsed })}` : null],
     [t('computed.shortestMinus21'), summary.shortestMinus21 !== null ? String(summary.shortestMinus21) : null],
@@ -381,7 +383,7 @@ function PrintSheet({ cycle, summary, now, visible }: { cycle: Cycle; summary: C
         <h1 class="text-lg font-bold">{t('chart.cycleNo', { n: cycle.number })} · {formatDate(cycle.start, 'short')} – {cycle.end ? formatDate(cycle.end, 'short') : t('chart.open')}</h1>
         <p class="text-sm">{t('chart.lengthDays', { n: summary.length })} {cycle.excluded ? `· ${t('chart.excludedBadge')}` : ''} · {formatDate(now, 'short')}</p>
       </header>
-      <Chart cycle={cycle} data={chartData} today={now} visible={visible} mode="print" />
+      <Chart cycle={cycle} data={chartData} today={now} visible={visible} mode="print" showNotes={data.value.settings.show_chart_notes} />
       <dl class="mt-1 grid grid-cols-3 gap-x-4 gap-y-0.5 text-[10px]">
         {summaryRows(cycle, summary).map(([label, value]) => (
           <div key={label} class="flex justify-between gap-2 border-b border-base-300">
@@ -400,6 +402,8 @@ function PrintSheet({ cycle, summary, now, visible }: { cycle: Cycle; summary: C
             </p>
           ))}
           <p>{t('chart.legendFertile')}</p>
+          <p>{t('chart.legendCervix')}</p>
+          <p>{t('chart.legendFirmness')}</p>
           <p>{t('chart.bleeding')}: {BLEEDING.map((code) => `${t(`codes.bleedingSymbol.${code}`)} = ${t(`codes.bleeding.${code}`)}`).join(', ')}</p>
         </div>
         <div>
