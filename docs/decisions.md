@@ -201,3 +201,21 @@ Where the spec leaves room, it is read as follows:
   - The sticky Save bar stays (spec F1 "Save, with sync status"). It saves at once whatever is still being typed and shows the status.
   - Each autosave is a normal `save()` call: one op batch, one history snapshot per changed row (S4.1), and one sync request, merged by the in-flight sync.
 - **Why:** the owner lost entries by forgetting to press Save. Spec 4.1 says an entry is never lost.
+
+## D25. Cloudflare Workers + SQLite Durable Object hosting (Stage 1) and invite-only multi-user path (Stage 2)
+
+- **Status:** proposed
+- **Decision:**
+  - **Stage 1 (this branch):** move hosting from home Docker + `cloudflared` to a single TypeScript Cloudflare Worker on the **Workers Free** plan ($0/mo):
+    - **Static PWA:** served via Workers Static Assets (`not_found_handling: "single-page-application"`, `run_worker_first: ["/api/*"]`) with security and cache headers in `frontend/public/_headers`.
+    - **Storage:** one SQLite-backed Durable Object (`UserStore`) pinned to `jurisdiction("eu")`, keyed by `"default"` in Stage 1. Schema v1 (`STRICT` tables, `CHECK` constraints, foreign keys) mirrors `backend/app/migrations.py`, with `schema_version` stored in `meta` because Durable Object SQLite does not support `PRAGMA user_version`.
+    - **Validation:** reuse `frontend/src/data/apply.ts` directly inside the Worker so client and server share one op-validation implementation with zero duplication.
+    - **Auth (unchanged in Stage 1):** Cloudflare Access Service Auth on `/api/*`, verified with `jose` (`RS256`, JWKS cached, 3 s clock tolerance) and `ALLOWED_SERVICE_TOKENS`. Existing phones and PWA tokens need zero changes.
+    - **Migration:** read-only SQLite export (`?immutable=1`) preserving all rows and full `history`, loaded via a one-time `/api/import` gated by a temporary `IMPORT_SECRET` (returns 404 when unset; refuses non-empty DB).
+    - **Release:** GitHub Actions workflow runs full checks (`make check`) and deploys via `wrangler deploy`.
+  - **Stage 2 (deferred):** invite-only multi-user accounts (`D1` in `eu` jurisdiction for `users`, `invites`, `sessions`, `passkeys`, `otp_codes` + one `UserStore` Durable Object per `user_id` for physical tenant isolation without changing the data schema). Auth moves to first-party 6-digit email OTP + WebAuthn passkeys (iOS standalone PWA safe, no third-party scripts).
+- **Why:**
+  - Eliminates laptop power cost, OS/WSL2 instability, QUIC tunnel dropouts, and manual restarts while staying strictly within $0/mo free-tier limits.
+  - Durable Object SQLite provides synchronous `transactionSync()`, single-threaded serialization, `STRICT` tables, `eu` jurisdiction, and 30-day built-in PITR (unlike D1 Free: 7-day Time Travel, no `BEGIN`/`SAVEPOINT`).
+  - Keeping the Python `backend/` and `master` branch untouched guarantees a clean rollback path.
+- **Supersedes (once accepted and cut over):** D3, D9 deployment details in A9; extends D4 for Stage 2.

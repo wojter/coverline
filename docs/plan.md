@@ -155,3 +155,34 @@ Pure functions only. No imports from `data/`, `components/`, `views/`. Boundary 
 
 **V4 operations** – install the backup timer and restic, run one restore drill (A9).
 
+---
+
+## Phase 5 – Cloudflare Workers migration (D25, branch `feat/cloudflare-worker`)
+
+Two-stage plan to move off the home laptop to $0/mo serverless hosting while keeping `master` and `./data/coverline.db` untouched for safe rollback.
+
+### Stage 1 – Single-user parity on Cloudflare Workers (current scope)
+
+- **W1 Decision & plan** – record `D25` in `docs/decisions.md` and this section in `docs/plan.md`.
+- **W2 Worker runtime & SQLite Durable Object** (`worker/`, `frontend/public/_headers`, `Makefile`, `.gitignore`)
+  - Minimal TypeScript Worker (`worker/src/{schema,store,auth,index}.ts`) + `wrangler.jsonc` on Workers Free.
+  - Static PWA served via Workers Static Assets (`single-page-application`, `run_worker_first: ["/api/*"]`) with CSP and cache rules in `frontend/public/_headers`.
+  - `UserStore` SQLite Durable Object in `jurisdiction("eu")`, keyed by `"default"`. Reuses `frontend/src/data/apply.ts` directly.
+  - Same `/api/{health,me,data,sync,export.json}` wire contract + Cloudflare Access JWT verification (`jose`, 3 s clock tolerance) + `/api/health` checking SQLite (`SELECT 1`).
+  - Gated one-time `/api/import` (only active while `IMPORT_SECRET` is set; refuses non-empty DB; preserves full `history`).
+  - Done when: Vitest suite passes schema checks, every case in `fixtures/ops.cases.json`, auth, headers/CSP, ETag/304, export/import; `wrangler dev --local` smoke test passes; `make check` is green.
+- **W3 Read-only DB migration helper** (`worker/scripts/export_sqlite.py`)
+  - Opens `./data/coverline.db` strictly read-only (`?immutable=1`), verifies `integrity_check` and `user_version == 1`, exports dataset + full `history` JSON without ever writing to the source DB.
+  - Done when: tested end-to-end against a test SQLite DB and verified read-only against `./data/coverline.db`.
+- **W4 Release workflow & cutover docs** (`.github/workflows/deploy.yml`, `docs/cloudflare.md`)
+  - GitHub Actions runs `make check` and deploys Worker + Static Assets via `wrangler deploy` on push to `master` or manual dispatch.
+  - `docs/cloudflare.md` documents Cloudflare secrets, GitHub Actions secrets, data migration from `./data/coverline.db`, and zero-downtime cutover from tunnel CNAME to Worker Custom Domain (`coverline.wter.pl`).
+  - Done when: workflow validates cleanly and `make check` is green.
+
+### Stage 2 – Invite-only multi-user accounts (deferred, after Stage 1 cutover)
+
+- Add Cloudflare D1 (`--jurisdiction eu`) for `users`, `invites`, `sessions`, `passkeys`, `otp_codes`, and `app_config` (`registration_mode = 'invite_only'`, `max_users`).
+- Route each authenticated user to `env.USER_DB.jurisdiction("eu").getByName(userId)` (zero changes to the SQLite data schema).
+- Replace Cloudflare Access device tokens with first-party 6-digit email OTP (Resend free tier) + WebAuthn passkeys; clear IndexedDB on logout / user switch; add account deletion + minimal invite management (admin restricted via `ADMIN_EMAILS` + Cloudflare Access).
+- Add automated encrypted offsite backup (GitHub Actions + `age` + Backblaze B2 free 10 GB + Healthchecks.io).
+
