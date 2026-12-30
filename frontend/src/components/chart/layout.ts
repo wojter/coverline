@@ -4,6 +4,8 @@ import type { CervixPosition, DayRow } from '../../domain/types';
 
 export const CHART = {
   columnWidth: 26,
+  printMinColumn: 10,
+  printAspect: 1.16,
   labelWidth: 148,
   groupHeaderWidth: 20,
   compactLabelWidth: 122,
@@ -224,14 +226,22 @@ export function tempBands(scale: TempScale): { y: number; height: number }[] {
   return bands;
 }
 
-export function columnCenter(index: number): number {
-  return index * CHART.columnWidth + CHART.columnWidth / 2;
+export function columnCenter(index: number, column: number = CHART.columnWidth): number {
+  return index * column + column / 2;
+}
+
+// Print uses narrow, nearly square columns like the paper card, so the grid fills the page
+// (CHART.printAspect = width / height of the grid area next to the summary column).
+export function printColumnWidth(height: number, columns: number): number {
+  const fit = (height * CHART.printAspect - CHART.labelWidth) / columns;
+  return Math.min(CHART.columnWidth, Math.max(CHART.printMinColumn, fit));
 }
 
 // Lines break on a day with no reading. Excluded readings are skipped, so the line joins their neighbours.
 export function curveSegments(
   readings: (Reading | undefined)[],
   yOf: (value: number) => number,
+  column: number = CHART.columnWidth,
 ): Point[][] {
   const segments: Point[][] = [];
   let current: Point[] = [];
@@ -240,7 +250,7 @@ export function curveSegments(
       if (current.length > 0) segments.push(current);
       current = [];
     } else if (!reading.excluded) {
-      current.push({ x: columnCenter(index), y: yOf(reading.value) });
+      current.push({ x: columnCenter(index, column), y: yOf(reading.value) });
     }
   });
   if (current.length > 0) segments.push(current);

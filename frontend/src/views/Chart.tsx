@@ -375,44 +375,49 @@ function DateField({ label, value, suggestion, onSave }: { label: string; value:
   );
 }
 
+// Laid out like the paper card: the grid with the mucus definitions under it on the left,
+// the cycle header, summary and legend in a column on the right.
 function PrintSheet({ cycle, summary, now, visible }: { cycle: Cycle; summary: CycleSummary; now: string; visible: Record<SourceId, boolean> }) {
   const chartData = { days: data.value.days, temps: data.value.temps, sources: data.value.sources };
   return (
-    <div class="hidden print:block">
-      <header class="flex items-baseline justify-between">
-        <h1 class="text-lg font-bold">{t('chart.cycleNo', { n: cycle.number })} · {formatDate(cycle.start, 'short')} – {cycle.end ? formatDate(cycle.end, 'short') : t('chart.open')}</h1>
-        <p class="text-sm">{t('chart.lengthDays', { n: summary.length })} {cycle.excluded ? `· ${t('chart.excludedBadge')}` : ''} · {formatDate(now, 'short')}</p>
-      </header>
-      <Chart cycle={cycle} data={chartData} today={now} visible={visible} mode="print" showNotes={data.value.settings.show_chart_notes} />
-      <dl class="mt-1 grid grid-cols-3 gap-x-4 gap-y-0.5 text-[10px]">
-        {summaryRows(cycle, summary).map(([label, value]) => (
-          <div key={label} class="flex justify-between gap-2 border-b border-base-300">
-            <dt>{label}</dt>
-            <dd class="font-semibold tabular-nums">{value ?? '–'}</dd>
-          </div>
-        ))}
-      </dl>
-      <div class="mt-1 grid grid-cols-2 gap-3 text-[10px]">
-        <div>
+    <div class="hidden gap-3 text-[9px] leading-tight print:flex">
+      <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <Chart cycle={cycle} data={chartData} today={now} visible={visible} mode="print" showNotes={data.value.settings.show_chart_notes} />
+        <p>
+          <span class="font-semibold">{t('chart.definitions')}: </span>
+          {(['stretchy', 'clear', 'sticky', 'cloudy'] as const).map((key) => (
+            <span key={key}><span class="font-semibold">{t(`mucusDefinition.${key}.title`)}</span> – {t(`mucusDefinition.${key}.text`)} </span>
+          ))}
+        </p>
+      </div>
+      <aside class="flex w-[62mm] shrink-0 flex-col gap-2">
+        <header>
+          <h1 class="text-sm font-bold">{t('chart.cycleNo', { n: cycle.number })}</h1>
+          <p>{formatDate(cycle.start, 'short')} – {cycle.end ? formatDate(cycle.end, 'short') : t('chart.open')} · {t('chart.lengthDays', { n: summary.length })}{cycle.excluded ? ` · ${t('chart.excludedBadge')}` : ''}</p>
+          <p class="opacity-70">{formatDate(now, 'short')}</p>
+        </header>
+        <dl class="flex flex-col">
+          {summaryRows(cycle, summary).map(([label, value]) => (
+            <div key={label} class="flex justify-between gap-2 border-b border-base-300 py-px">
+              <dt>{label}</dt>
+              <dd class="whitespace-nowrap font-semibold tabular-nums">{value ?? '–'}</dd>
+            </div>
+          ))}
+        </dl>
+        <div class="flex flex-col gap-px">
           <p class="font-semibold">{t('chart.legend')}</p>
           {SOURCE_IDS.map((id) => (
             <p key={id} class="flex items-center gap-2">
-              <SourceMarker marker={data.value.sources[id].marker} color="#000" size={12} />
+              <SourceMarker marker={data.value.sources[id].marker} color="#000" size={10} />
               {sourceName(id)} · {t(`codes.marker.${data.value.sources[id].marker}`)}
             </p>
           ))}
-          <p>{t('chart.legendFertile')}</p>
+          <p>{t('chart.bleeding')}: {BLEEDING.map((code) => `${t(`codes.bleedingSymbol.${code}`)} = ${t(`codes.bleeding.${code}`)}`).join(', ')}</p>
           <p>{t('chart.legendCervix')}</p>
           <p>{t('chart.legendFirmness')}</p>
-          <p>{t('chart.bleeding')}: {BLEEDING.map((code) => `${t(`codes.bleedingSymbol.${code}`)} = ${t(`codes.bleeding.${code}`)}`).join(', ')}</p>
+          <p>{t('chart.legendFertile')}</p>
         </div>
-        <div>
-          <p class="font-semibold">{t('chart.definitions')}</p>
-          {(['stretchy', 'clear', 'sticky', 'cloudy'] as const).map((key) => (
-            <p key={key}><span class="font-semibold">{t(`mucusDefinition.${key}.title`)}:</span> {t(`mucusDefinition.${key}.text`)}</p>
-          ))}
-        </div>
-      </div>
+      </aside>
     </div>
   );
 }

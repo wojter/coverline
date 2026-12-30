@@ -1,6 +1,6 @@
 import type { JSX } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { CHART, ROW_GROUPS, cervixY, chartDays, chartZoom, chartHeight, columnCenter, curveSegments, mucusRowMatch, noteCharLimit, rowGroup, rowLayout, rowTint, tempBands, tempTicks, tempY, temperatureScale, truncateNote, valueAtY, type Reading, type RowGroup, type RowKey, type TempScale } from './layout';
+import { CHART, ROW_GROUPS, cervixY, chartDays, chartZoom, chartHeight, columnCenter, curveSegments, mucusRowMatch, noteCharLimit, printColumnWidth, rowGroup, rowLayout, rowTint, tempBands, tempTicks, tempY, temperatureScale, truncateNote, valueAtY, type Reading, type RowGroup, type RowKey, type TempScale } from './layout';
 import { isFertileDay, type Cycle } from '../../domain/cycles';
 import { tempKey } from '../../domain/marks';
 import { SOURCE_IDS, type DayRow, type Marker, type SourceId, type SourceRow, type TempRow } from '../../domain/types';
@@ -35,6 +35,7 @@ interface Model {
   rows: ReturnType<typeof rowLayout>;
   height: number;
   width: number;
+  column: number;
   readings: Record<SourceId, (Reading | undefined)[]>;
 }
 
@@ -56,12 +57,15 @@ function buildModel(props: ChartProps): Model {
     });
   }
   const scale = temperatureScale(all);
+  const height = chartHeight(scale);
+  const column = props.mode === 'print' ? printColumnWidth(height, columns.length) : CHART.columnWidth;
   return {
     columns,
     scale,
     rows: rowLayout(scale),
-    height: chartHeight(scale),
-    width: columns.length * CHART.columnWidth,
+    height,
+    width: columns.length * column,
+    column,
     readings,
   };
 }
@@ -98,7 +102,7 @@ export function Chart(props: ChartProps) {
   const grid = <GridLayer model={model} props={props} />;
   if (props.mode === 'print') {
     return (
-      <svg viewBox={`0 0 ${CHART.labelWidth + model.width} ${model.height}`} width="100%" class="block" role="img" aria-label={t('chart.title')}>
+      <svg viewBox={`0 0 ${CHART.labelWidth + model.width} ${model.height}`} width="100%" class="block max-h-[184mm]" role="img" aria-label={t('chart.title')}>
         <LabelsLayer model={model} />
         <g transform={`translate(${CHART.labelWidth} 0)`}>{grid}</g>
       </svg>
@@ -142,7 +146,7 @@ function ScreenChart({ model, props, grid }: { model: Model; props: ChartProps; 
       <svg viewBox={`0 0 ${box.width} ${model.height}`} width={box.width * zoom} height={model.height * zoom} class="shrink-0" aria-hidden="true">
         <LabelsLayer model={model} box={box} />
       </svg>
-      <div class="min-w-0 overflow-x-auto" data-chart-scroll data-column-width={CHART.columnWidth * zoom}>
+      <div class="min-w-0 overflow-x-auto" data-chart-scroll data-column-width={model.column * zoom}>
         <svg viewBox={`0 0 ${model.width} ${model.height}`} width={model.width * zoom} height={model.height * zoom} class="block" role="img" aria-label={t('chart.title')} onClick={(event) => handleTap(event, model, props)}>
           {grid}
         </svg>
@@ -270,7 +274,7 @@ function handleTap(event: MouseEvent, model: Model, props: ChartProps) {
   const zoom = box.width / model.width;
   const x = (event.clientX - box.left) / zoom;
   const y = (event.clientY - box.top) / zoom;
-  const index = Math.floor(x / CHART.columnWidth);
+  const index = Math.floor(x / model.column);
   const date = model.columns[index];
   if (!date) return;
   const row = rowAt(model, y) ?? 'date';
@@ -287,12 +291,12 @@ function GridLayer({ model, props }: { model: Model; props: ChartProps }) {
   const { cycle, data, today, visible, mode, showNotes } = props;
   const tempTop = rowTop(model, 'temp');
   const tempHeight = model.rows.find((row) => row.key === 'temp')?.height ?? 0;
-  const W = CHART.columnWidth;
+  const W = model.column;
   const H = model.height;
   return (
     <g>
       <defs>
-        <pattern id="fertile-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <pattern id={`fertile-hatch-${mode}`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <line x1="0" y1="0" x2="0" y2="5" stroke="var(--color-base-content)" stroke-opacity="0.45" stroke-width="1.2" />
         </pattern>
       </defs>
@@ -305,7 +309,7 @@ function GridLayer({ model, props }: { model: Model; props: ChartProps }) {
         const fertileY = rowTop(model, 'fertile');
         return (
           <g key={`col-${date}`}>
-            {isFertileDay(cycle, date) && <rect x={x} y={fertileY} width={W} height={CHART.symbolRow} fill="url(#fertile-hatch)" />}
+            {isFertileDay(cycle, date) && <rect x={x} y={fertileY} width={W} height={CHART.symbolRow} fill={`url(#fertile-hatch-${mode})`} />}
             {date === today && <rect class="print:hidden" x={x + 1} y="1" width={W - 2} height={H - 2} fill="none" stroke="var(--color-primary)" stroke-width="1.5" />}
           </g>
         );
@@ -332,13 +336,13 @@ function GridLayer({ model, props }: { model: Model; props: ChartProps }) {
         if (!note || !showNotes) return null;
         const limit = noteCharLimit(tempHeight);
         return (
-          <text key={`note-${date}`} transform={`translate(${columnCenter(index) + 3} ${tempTop + 4}) rotate(-90)`} text-anchor="end" dominant-baseline="middle" font-size={CHART.noteFontSize} font-weight="600" class="fill-base-content opacity-75">
+          <text key={`note-${date}`} transform={`translate(${columnCenter(index, model.column) + 3} ${tempTop + 4}) rotate(-90)`} text-anchor="end" dominant-baseline="middle" font-size={CHART.noteFontSize} font-weight="600" class="fill-base-content opacity-75">
             {truncateNote(note, limit)}
           </text>
         );
       })}
       {SOURCE_IDS.filter((s) => visible[s]).map((source) =>
-        curveSegments(model.readings[source], (value) => tempTop + tempY(model.scale, value)).map((segment, i) => (
+        curveSegments(model.readings[source], (value) => tempTop + tempY(model.scale, value), model.column).map((segment, i) => (
           <polyline key={`curve-${source}-${i}`} points={segment.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke={data.sources[source].color} stroke-width="1.5" stroke-dasharray={mode === 'print' && source === '2' ? '5 3' : undefined} />
         )),
       )}
@@ -346,7 +350,7 @@ function GridLayer({ model, props }: { model: Model; props: ChartProps }) {
         model.columns.map((date, index) => {
           const reading = model.readings[source][index];
           if (!reading) return null;
-          const cx = columnCenter(index);
+          const cx = columnCenter(index, model.column);
           const cy = tempTop + tempY(model.scale, reading.value);
           const row = data.sources[source];
           const mark = data.temps[tempKey(date, source)]?.mark ?? null;
@@ -383,22 +387,24 @@ function intercourseSymbol(day: DayRow | undefined): string | null {
 function RowSymbols({ date, index, model, data, cycle }: { date: string; index: number; model: Model; data: ChartData; cycle: Cycle }) {
   const inCycle = inCycleRange(cycle, date);
   const day = inCycle ? data.days[date] : undefined;
-  const cx = columnCenter(index);
+  const cx = columnCenter(index, model.column);
   const y = (key: RowKey) => rowTop(model, key) + CHART.symbolRow / 2;
   const cycleDay = index + 1;
   const intercourse = intercourseSymbol(day);
+  // Two-character labels shrink on the narrow print columns of a long cycle.
+  const fit = (size: number) => Math.min(size, model.column * 0.6);
   return (
     <g>
-      <text x={cx} y={y('cycleDay')} text-anchor="middle" dominant-baseline="middle" font-size="10" class="fill-base-content tabular-nums">
+      <text x={cx} y={y('cycleDay')} text-anchor="middle" dominant-baseline="middle" font-size={fit(10)} class="fill-base-content tabular-nums">
         {cycleDay}
       </text>
       {inCycle && (
-        <text x={cx} y={y('date')} text-anchor="middle" dominant-baseline="middle" font-size="9" class="fill-base-content tabular-nums">
+        <text x={cx} y={y('date')} text-anchor="middle" dominant-baseline="middle" font-size={fit(9)} class="fill-base-content tabular-nums">
           {date.slice(8)}
         </text>
       )}
       {day?.bleeding && (
-        <text x={cx} y={y('bleeding')} text-anchor="middle" dominant-baseline="middle" font-size="10" font-weight="700" class="fill-base-content">
+        <text x={cx} y={y('bleeding')} text-anchor="middle" dominant-baseline="middle" font-size={fit(10)} font-weight="700" class="fill-base-content">
           {t(`codes.bleedingSymbol.${day.bleeding}`)}
         </text>
       )}
@@ -425,7 +431,7 @@ function RowSymbols({ date, index, model, data, cycle }: { date: string; index: 
       {day?.symptoms?.includes('ovulation_pain') && <circle cx={cx} cy={y('ovulationPain')} r="3" class="fill-base-content" />}
       {day?.symptoms?.includes('breast_tension') && <path d={`M ${cx} ${y('breastTension') - 3.5} L ${cx + 3.5} ${y('breastTension') + 3} L ${cx - 3.5} ${y('breastTension') + 3} Z`} class="fill-base-content" />}
       {intercourse && (
-        <text x={cx} y={y('intercourse')} text-anchor="middle" dominant-baseline="middle" font-size="9.5" font-weight="700" class="fill-base-content">
+        <text x={cx} y={y('intercourse')} text-anchor="middle" dominant-baseline="middle" font-size={Math.min(9.5, model.column * 0.55)} font-weight="700" class="fill-base-content">
           {intercourse}
         </text>
       )}

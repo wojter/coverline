@@ -7,6 +7,7 @@ import {
   columnCenter,
   curveSegments,
   mucusRowMatch,
+  printColumnWidth,
   ROW_KEYS,
   rowGroup,
   rowLayout,
@@ -91,6 +92,17 @@ describe('row layout', () => {
     expect(tempY(scale, 3650)).toBeGreaterThan(tempY(scale, 3700));
     expect(valueAtY(scale, tempY(scale, 3645))).toBe(3645);
     expect(valueAtY(scale, -100)).toBe(3720);
+  });
+});
+
+describe('printColumnWidth', () => {
+  it('narrows the columns so the grid fills the page, and keeps them readable on a long cycle', () => {
+    const height = 690;
+    const width = printColumnWidth(height, 40);
+    expect(width).toBeLessThan(CHART.columnWidth);
+    expect((CHART.labelWidth + 40 * width) / height).toBeCloseTo(CHART.printAspect);
+    expect(printColumnWidth(height, 90)).toBe(CHART.printMinColumn);
+    expect(printColumnWidth(5000, 40)).toBe(CHART.columnWidth);
   });
 });
 
