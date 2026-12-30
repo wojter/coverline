@@ -1,0 +1,36 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "coverline",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "../frontend/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "USER_DB",
+        "class_name": "UserStore"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["UserStore"]
+    }
+  ],
+  "vars": {
+    "ENV": "prod",
+    "AUTH_MODE": "cloudflare",
+    "CF_TEAM_DOMAIN": "https://icy-frost-68fe.cloudflareaccess.com",
+    "CF_ACCESS_AUD": "7c5ee62ee31c70acb4e41dddae2134f5d6317eb14ebbeb8c9c048810800905c8"
+  }
+}
