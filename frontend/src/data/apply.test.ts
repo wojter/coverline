@@ -9,7 +9,7 @@ function datasetFrom(maps: Partial<Maps>): Dataset {
   return { ...seedDataset(), ...maps } as Dataset;
 }
 
-describe('applyOp matches the backend on every ops case', () => {
+describe('applyOp passes every ops case', () => {
   it('starts from the same seed as the server', () => {
     expect(seedDataset()).toEqual({ version: '', ...fixtures.seed });
   });

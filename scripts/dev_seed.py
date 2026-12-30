@@ -1,4 +1,4 @@
-"""Fills the running dev API with a demo dataset, through the same validation as the app.
+"""Fills the running dev Worker with a demo dataset, through the same validation as the app.
 
 Run with `make dev-seed` while `make dev-api` is up. Refuses any host but localhost.
 """
@@ -12,7 +12,7 @@ import urllib.request
 import uuid
 from datetime import date, timedelta
 
-DEFAULT_API = "http://127.0.0.1:8000/api/sync"
+DEFAULT_API = "http://127.0.0.1:8787/api/sync"
 TODAY = date(2026, 11, 19)
 CYCLE_STARTS = [date(2026, 7, 30), date(2026, 8, 27), date(2026, 9, 25), date(2026, 10, 24)]
 EXCLUDED_CYCLE = 1  # the second cycle, illness

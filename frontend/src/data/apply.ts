@@ -1,4 +1,4 @@
-// Client twin of backend/app/models.py and sync.py. Same rules, so local and server results agree.
+// Op validation shared by the client and the Worker (worker/src/store.ts), so local and server results agree.
 // Architecture 5.1 defines the rules. The ops fixture in fixtures/ops.cases.json tests them.
 
 import { isDate } from '../domain/dates';

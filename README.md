@@ -5,12 +5,12 @@ Offline-first PWA for the **symptothermal method** (PSNNPR) with two independent
 ## Stack
 
 - **Frontend:** Preact, TypeScript, Vite (`vite-plugin-pwa`), Tailwind CSS, DaisyUI, IndexedDB (`idb-keyval`)
-- **Backend:** Python 3.12 (`uv`), FastAPI, SQLite (sync, export, backup/restore)
-- **Production:** Docker Compose + Cloudflare Tunnel & Access
+- **Server:** Cloudflare Worker (TypeScript) with one SQLite Durable Object; validates ops with the same `frontend/src/data/apply.ts` as the client
+- **Access:** Cloudflare Access service tokens, one per device
 
 ## Local development
 
-Prerequisites: Python 3.12, [`uv`](https://docs.astral.sh/uv/), Node.js, `npm`.
+Prerequisites: Node.js 24, `npm`, Python 3 (only for the demo seed).
 
 1. Install dependencies:
 
@@ -18,50 +18,46 @@ Prerequisites: Python 3.12, [`uv`](https://docs.astral.sh/uv/), Node.js, `npm`.
    make setup
    ```
 
-2. Start the API (terminal 1, listens on `127.0.0.1:8000`, uses `./data-dev`):
+2. Start the Worker (terminal 1, `localhost:8787`, local data in `worker/.wrangler/state/`):
 
    ```sh
    make dev-api
    ```
 
-3. Start the frontend dev server (terminal 2, proxies `/api` to `:8000`):
+3. Start the frontend dev server (terminal 2, `localhost:5173`, proxies `/api` to `:8787`):
 
    ```sh
    make dev-web
    ```
 
-4. *(Optional)* Load demo data into the running dev API:
+   On the connect screen, any `<id>:<secret>` works in dev mode.
+
+4. *(Optional)* Load demo data into the running Worker:
 
    ```sh
    make dev-seed
    ```
 
-5. Run all checks (lint, API tests, typecheck, web tests, build):
+5. Run all checks (typecheck, tests, build) before committing:
 
    ```sh
    make check
    ```
 
-## Production (Docker + Cloudflare)
+To start from an empty database, stop the Worker and delete `worker/.wrangler/state/`.
 
-1. Configure environment variables:
+## Deployment
 
-   ```sh
-   cp .env.example .env
-   ```
+- **Pull request:** CI runs `make check` and `wrangler deploy --dry-run`.
+- **Merge to `master`:** the Release workflow runs the checks, deploys the Worker to production and creates the next `vX.Y.Z` GitHub Release.
+- A manual Release run from any other branch also deploys to production. There is no preview environment; test locally.
 
-   Fill in `CF_TEAM_DOMAIN`, `CF_ACCESS_AUD`, `ALLOWED_SERVICE_TOKENS`, and `TUNNEL_TOKEN` (see [`docs/cloudflare.md`](docs/cloudflare.md)).
-
-2. Prepare the data directory and start the stack:
-
-   ```sh
-   mkdir -p data && sudo chown 10001:10001 data
-   docker compose up -d --build
-   ```
+One-time Cloudflare setup (Access, device tokens, secrets, monitoring, restore): [`docs/cloudflare.md`](docs/cloudflare.md).
 
 ## Docs
 
 - [`docs/functional-spec.md`](docs/functional-spec.md) – functional specification
 - [`docs/architecture.md`](docs/architecture.md) – architecture and sync design
 - [`docs/decisions.md`](docs/decisions.md) – architectural decision records
-- [`docs/cloudflare.md`](docs/cloudflare.md) – Cloudflare Tunnel & Access setup
+- [`docs/plan.md`](docs/plan.md) – implementation plan
+- [`docs/cloudflare.md`](docs/cloudflare.md) – Cloudflare setup and operations
