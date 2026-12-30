@@ -152,7 +152,10 @@ export class Store {
         for (const id of ['1', '2'] as const) {
           const source = payload.sources[id];
           if (!source) throw new InvalidPayloadSignal(`sources.${id}: missing`);
-          this.upsertRow(TABLES.source, { id: Number(id) }, source as unknown as Record<string, unknown>, now);
+          // A schema 1 or 2 export may still hold the removed `rectal` site (D27).
+          const row: Record<string, unknown> = { ...source };
+          if (row.site === 'rectal') row.site = 'other';
+          this.upsertRow(TABLES.source, { id: Number(id) }, row, now);
         }
 
         for (const [key, value] of Object.entries(payload.settings)) {

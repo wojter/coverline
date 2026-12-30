@@ -29,20 +29,27 @@ export default function Stats() {
         <SectionTitle>{t('stats.cycles')}</SectionTitle>
         <div class="flex flex-col gap-2 md:hidden">
           {rows.map(({ cycle, summary }) => (
-            <a key={cycle.id} href={`/chart/${cycle.start}`} class={`card flex flex-col gap-1 rounded-box border border-base-300 bg-base-100 p-3 text-sm ${cycle.excluded ? 'opacity-70' : ''}`}>
-              <span class="flex items-center justify-between font-semibold">
-                <span>{t('chart.cycleNo', { n: cycle.number })} · {formatDate(cycle.start, 'short')}</span>
-                <span class="tabular-nums">{summary.length}</span>
-              </span>
-              {cycle.excluded && <span class="badge badge-outline badge-sm self-start">{t('stats.excluded')}</span>}
-              <span class="opacity-80">{t('computed.lastMenstruation')}: {summary.lastMenstruationDay ? formatDate(summary.lastMenstruationDay, 'short') : '–'}</span>
-              <span class="opacity-80">{t('computed.mucusPeak')}: {summary.mucusPeakCycleDay ?? '–'}</span>
-              <span class="opacity-80">{t('computed.cervixPeak')}: {summary.cervixPeakCycleDay ?? '–'}</span>
-              <span class="opacity-80">{t('field.fertileDays')}: {cycle.row.fertile_start && cycle.row.fertile_end ? `${formatDate(cycle.row.fertile_start, 'short')} – ${formatDate(cycle.row.fertile_end, 'short')}` : '–'}</span>
-              {SOURCE_IDS.map((s) => (
-                <span key={s} class="opacity-80">{sourceName(s)}: {t('computed.thirdHighDay')} {summary.thirdHighDay[s] ? formatDate(summary.thirdHighDay[s] as string, 'short') : '–'} · {t('computed.lutealLength')} {summary.lutealLength[s] ?? '–'}</span>
-              ))}
-            </a>
+            <details key={cycle.id} class={`collapse collapse-arrow rounded-box border border-base-300 bg-base-100 text-sm ${cycle.excluded ? 'opacity-70' : ''}`}>
+              <summary class="collapse-title flex min-h-11 flex-col gap-1">
+                <span class="flex flex-wrap items-center gap-2 font-semibold">
+                  {t('chart.cycleNo', { n: cycle.number })}
+                  {cycle.excluded && <span class="badge badge-outline badge-sm">{t('stats.excluded')}</span>}
+                </span>
+                <span class="text-xs opacity-70">
+                  {formatDate(cycle.start, 'short')} – {cycle.end ? formatDate(cycle.end, 'short') : t('stats.ongoing')} · {t('stats.daysCount', { n: summary.length })}
+                </span>
+              </summary>
+              <div class="collapse-content flex flex-col gap-1">
+                <span class="opacity-80">{t('computed.lastMenstruation')}: {summary.lastMenstruationDay ? formatDate(summary.lastMenstruationDay, 'short') : '–'}</span>
+                <span class="opacity-80">{t('computed.mucusPeak')}: {summary.mucusPeakCycleDay ?? '–'}</span>
+                <span class="opacity-80">{t('computed.cervixPeak')}: {summary.cervixPeakCycleDay ?? '–'}</span>
+                <span class="opacity-80">{t('field.fertileDays')}: {cycle.row.fertile_start && cycle.row.fertile_end ? `${formatDate(cycle.row.fertile_start, 'short')} – ${formatDate(cycle.row.fertile_end, 'short')}` : '–'}</span>
+                {SOURCE_IDS.map((s) => (
+                  <span key={s} class="opacity-80">{sourceName(s)}: {t('computed.thirdHighDay')} {summary.thirdHighDay[s] ? formatDate(summary.thirdHighDay[s] as string, 'short') : '–'} · {t('computed.lutealLength')} {summary.lutealLength[s] ?? '–'}</span>
+                ))}
+                <a href={`/chart/${cycle.start}`} class="btn btn-outline min-h-11 self-start rounded-full">{t('stats.openChart')}</a>
+              </div>
+            </details>
           ))}
         </div>
         <div class="card hidden overflow-x-auto rounded-box border border-base-300 bg-base-100 md:block">

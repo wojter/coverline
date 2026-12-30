@@ -93,7 +93,55 @@ describe('schema', () => {
     }).toEqual(fixtures.seed);
   });
 
-  it('migrates a schema 1 database to 2 and keeps every other value (D27)', () => {
+  it('migrates a schema 2 database to 3: rectal becomes other and readings survive (D27)', () => {
+    const { adapter } = makeNodeSql();
+    migrate(adapter, 2);
+    const now = '2026-11-18T12:00:00Z';
+    adapter.exec("UPDATE sources SET site = 'rectal', name = 'Rect', range_min = 3500 WHERE id = 1");
+    adapter.exec("UPDATE sources SET site = 'finger' WHERE id = 2");
+    adapter.exec(
+      "INSERT INTO temps (date, source_id, value, excluded, mark, updated_at) VALUES ('2026-11-18', 1, 3650, 0, '2', ?)",
+      now,
+    );
+    adapter.exec(
+      "INSERT INTO temps (date, source_id, value, excluded, mark, updated_at) VALUES ('2026-11-18', 2, 3400, 1, NULL, ?)",
+      now,
+    );
+
+    migrate(adapter);
+    migrate(adapter);
+
+    expect(adapter.exec("SELECT value FROM meta WHERE key = 'schema_version'")[0].value).toBe('3');
+    const data = new Store(adapter).readDataset();
+    expect(data.sources['1']).toMatchObject({ name: 'Rect', site: 'other', range_min: 3500 });
+    expect(data.sources['2'].site).toBe('finger');
+    expect(data.temps['2026-11-18/1']).toMatchObject({ value: 3650, mark: '2' });
+    expect(data.temps['2026-11-18/2']).toMatchObject({ value: 3400, excluded: true });
+    expect(() => adapter.exec("UPDATE sources SET site = 'rectal' WHERE id = 1")).toThrow();
+    expect(() => adapter.exec("INSERT INTO temps (date, source_id, value, updated_at) VALUES ('2026-11-19', 3, 3600, ?)", now)).toThrow();
+  });
+
+  it('imports an export that still has the rectal site as other (D27)', async () => {
+    const dst = makeClient({ ...DEV_ENV, IMPORT_SECRET: 'top-secret' });
+    const snapshot = {
+      version: 'abc123abc123',
+      sources: { ...fixtures.seed.sources, '1': { ...fixtures.seed.sources['1'], site: 'rectal' } },
+      cycles: {},
+      days: {},
+      temps: {},
+      settings: { default_intention: null, cycle_number_start: 1, stats_n: 12 },
+      history: [],
+    };
+    const res = await dst.req('/api/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Import-Secret': 'top-secret' },
+      body: JSON.stringify(snapshot),
+    });
+    expect(res.status).toBe(200);
+    expect(dst.store.readDataset().sources['1'].site).toBe('other');
+  });
+
+  it('migrates a schema 1 database to the current one and keeps every other value (D27)', () => {
     const { adapter } = makeNodeSql();
     migrate(adapter, 1);
     const now = '2026-11-18T12:00:00Z';
@@ -109,7 +157,7 @@ describe('schema', () => {
     migrate(adapter);
     migrate(adapter);
 
-    expect(adapter.exec("SELECT value FROM meta WHERE key = 'schema_version'")[0].value).toBe('2');
+    expect(adapter.exec("SELECT value FROM meta WHERE key = 'schema_version'")[0].value).toBe('3');
     const data = new Store(adapter).readDataset();
     expect(data.days['2026-11-18']).toEqual({
       bleeding: 'spotting',

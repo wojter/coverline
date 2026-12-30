@@ -164,7 +164,6 @@
     "site": {
       "oral": "Usta",
       "vaginal": "Pochwa",
-      "rectal": "Odbyt",
       "finger": "Palec",
       "wrist": "Nadgarstek",
       "other": "Inne"
@@ -428,6 +427,9 @@
     "missingDays": "Dni bez pomiaru",
     "excludedReadings": "Pominięte pomiary",
     "cyclesWithRise": "Cykle ze wzrostem",
-    "peakToThird": "Dni od szczytu śluzu do trzeciego dnia temperatury"
+    "peakToThird": "Dni od szczytu śluzu do trzeciego dnia temperatury",
+    "daysCount": "Dni: {n}",
+    "ongoing": "trwa",
+    "openChart": "Otwórz kartę"
   }
 }

@@ -126,6 +126,19 @@ export function utcNow(): string {
   return new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 }
 
+const SOURCES_V3 = `CREATE TABLE sources (
+    id         INTEGER PRIMARY KEY CHECK (id IN (1, 2)),
+    name       TEXT    NOT NULL,
+    site       TEXT    NOT NULL
+      CHECK (site IN ('oral', 'vaginal', 'finger', 'wrist', 'other')),
+    color      TEXT    NOT NULL
+      CHECK (color GLOB '#[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
+    marker     TEXT    NOT NULL CHECK (marker IN ('circle', 'square', 'triangle', 'diamond')),
+    range_min  INTEGER NOT NULL,
+    range_max  INTEGER NOT NULL CHECK (range_max > range_min),
+    updated_at TEXT    NOT NULL
+  ) STRICT`;
+
 // Numbered steps (D27): STEPS[n] brings schema n + 1 up to n + 2. Each runs in its own transaction.
 const STEPS: ReadonlyArray<(sql: SqlAdapter) => void> = [
   (sql) => {
@@ -134,6 +147,22 @@ const STEPS: ReadonlyArray<(sql: SqlAdapter) => void> = [
     sql.exec('DROP TABLE days');
     sql.exec('ALTER TABLE days_v2 RENAME TO days');
     sql.exec("INSERT OR IGNORE INTO settings (key, value) VALUES ('show_chart_notes', 'true')");
+  },
+  (sql) => {
+    // temps references sources, so both are parked, rebuilt and restored; no PRAGMA is needed.
+    sql.exec('CREATE TABLE sources_keep AS SELECT * FROM sources');
+    sql.exec('CREATE TABLE temps_keep AS SELECT * FROM temps');
+    sql.exec('DELETE FROM temps');
+    sql.exec('DROP TABLE sources');
+    sql.exec(SOURCES_V3);
+    sql.exec(
+      `INSERT INTO sources (id, name, site, color, marker, range_min, range_max, updated_at)
+       SELECT id, name, CASE site WHEN 'rectal' THEN 'other' ELSE site END, color, marker, range_min, range_max, updated_at
+       FROM sources_keep`,
+    );
+    sql.exec('INSERT INTO temps SELECT * FROM temps_keep');
+    sql.exec('DROP TABLE sources_keep');
+    sql.exec('DROP TABLE temps_keep');
   },
 ];
 

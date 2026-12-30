@@ -61,7 +61,7 @@ Client:
 
 The SQLite storage of the `UserStore` Durable Object. The schema is created by `worker/src/schema.ts`. Durable Objects have no `PRAGMA user_version`, so the schema version is kept in `meta.schema_version`. All tables are `STRICT`. Enum values use the codes from spec 2.4.
 
-Schema changes are numbered migrations (D27). `migrate()` runs every step from the stored `schema_version` up to `SCHEMA_VERSION`, each step in its own transaction, and refuses a version newer than its own. The schema below is version 2. Step 1 → 2 rebuilds `days` (SQLite cannot change a `CHECK`): it drops `notes`, adds the cervix columns, raises the `chart_note` limit to 40 and seeds the `show_chart_notes` setting. `history` is not rewritten, so old day snapshots keep their `notes`.
+Schema changes are numbered migrations (D27). `migrate()` runs every step from the stored `schema_version` up to `SCHEMA_VERSION`, each step in its own transaction, and refuses a version newer than its own. The schema below is version 3. Step 1 → 2 rebuilds `days` (SQLite cannot change a `CHECK`): it drops `notes`, adds the cervix columns, raises the `chart_note` limit to 40 and seeds the `show_chart_notes` setting. Step 2 → 3 rebuilds `sources` without the `rectal` site (existing `rectal` rows become `other`); `temps` references `sources`, so its rows are parked, restored after the rebuild and keep every value. `history` is not rewritten, so old snapshots keep their `notes` and `rectal`.
 
 ```sql
 CREATE TABLE sources (
@@ -260,7 +260,7 @@ Fixtures in `fixtures/`:
 
 IndexedDB holds four keys: `data` (the whole dataset), `outbox` (pending ops), `failed` (rejected ops) and `meta` (token, ETag, language, theme, storage persistence; see D16). A change to this layout must add a migration of the stored keys.
 
-`meta.schema` holds the client data schema (D27). On start, `db.ts` brings older stored keys up to date before anything else reads them. Version 2: day rows in `data` lose `notes` and get the cervix fields as `null`, `settings` gets `show_chart_notes: true`, and `notes` is removed from day ops in `outbox` and `failed` (an op left with an empty `set` is dropped). This works offline: the app never needs a fresh `GET /data` to open.
+`meta.schema` holds the client data schema (D27). On start, `db.ts` brings older stored keys up to date before anything else reads them. Version 2: day rows in `data` lose `notes` and get the cervix fields as `null`, `settings` gets `show_chart_notes: true`, and `notes` is removed from day ops in `outbox` and `failed` (an op left with an empty `set` is dropped). Version 3: a `rectal` site in `data.sources` and in `source` ops of `outbox` and `failed` becomes `other`. This works offline: the app never needs a fresh `GET /data` to open.
 
 1. **Save:** apply the op to `data` in memory, then write `data` and `outbox` together with `setMany`. Update the signals and start a sync. The UI shows "saved locally", then "synced".
 2. **Sync:**

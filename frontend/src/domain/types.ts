@@ -18,7 +18,7 @@ export const DISTURBANCE = [
 ] as const;
 export const INTERCOURSE = ['morning', 'evening'] as const;
 export const INTENTION = ['avoid', 'conceive'] as const;
-export const SITE = ['oral', 'vaginal', 'rectal', 'finger', 'wrist', 'other'] as const;
+export const SITE = ['oral', 'vaginal', 'finger', 'wrist', 'other'] as const;
 export const MARKER = ['circle', 'square', 'triangle', 'diamond'] as const;
 export const MUCUS_MARK = ['P', '1', '2', '3'] as const;
 export const TEMP_MARK = ['1', '2', '3', '4'] as const;

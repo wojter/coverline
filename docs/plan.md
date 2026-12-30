@@ -221,3 +221,12 @@ Spec changes: 2.1 (cervix fields, `mark_cervix`, `chart_note` max 40, no day `no
 - **C4 Forms** – F2: Szyjka macicy section, cervix mark chips, Komentarz `n/40`, no notes field. F1: cervix chips in the quick form.
 - **C5 Chart, calendar, stats, settings** – F3: cervix peak row and the two cervix rows (position + opening, firmness) with the symbols from ui-guide, Szyjka track in the count-mark mode, cervix peak and +3 in the summary, legend and print; `chart_note` hidden when `show_chart_notes` is false. F4: outlined cervix "P" badge and legend. F5: cervix peak column. F6: "Karta" card with the toggle.
   - Done when: `make check` is green; checked in `make dev-api` + `make dev-web` on mobile width, both themes, and in a black-and-white print preview.
+
+---
+
+## Phase 8 – Settings and stats on phones (branch `feat/settings-stats-ui`)
+
+- **S1 Sites and collapsed cards**
+  - Drop the `rectal` site (D27 step 2 → 3): `worker/src/schema.ts`, `worker/src/store.ts` (import), `domain/types.ts`, `data/db.ts` (`meta.schema` 3), i18n, spec 2.4.
+  - F6: source cards collapsed to name, site and range, colours in one row. F5: phone cycle cards collapsed to number, date range and days, with a chart link inside.
+  - Done when: a schema 2 database with `rectal` migrates to 3 with its readings kept; `make check` is green; checked on a 393 px wide viewport.
