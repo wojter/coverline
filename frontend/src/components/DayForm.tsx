@@ -174,7 +174,7 @@ function NotesSection({ draft }: { draft: DayDraft }) {
   const note = draft.day.chart_note ?? '';
   const length = useMemo(() => [...note].length, [note]);
   return (
-    <Card title={t('components.dayForm.commentAndNotes')}>
+    <Card title={t('components.dayForm.comment')}>
       <label class="flex flex-col gap-1">
         <span class="text-sm font-semibold">{t('field.chartNote')}</span>
         <input

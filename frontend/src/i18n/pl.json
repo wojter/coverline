@@ -56,12 +56,15 @@
     "mucusFeatures": "Wygląd śluzu",
     "atypical": "Śluz/wydzielina nietypowa",
     "mucusQuality": "Jakość śluzu",
+    "cervixPosition": "Położenie szyjki",
+    "cervixOpening": "Rozwarcie szyjki",
+    "cervixFirmness": "Twardość szyjki",
     "symptoms": "Objawy dodatkowe",
     "intercourse": "Współżycie",
     "chartNote": "Komentarz na karcie",
     "markMucus": "Oznaczenie śluzu",
+    "markCervix": "Oznaczenie szyjki",
     "markTemp": "Oznaczenie temperatury",
-    "notes": "Notatki",
     "cycleStart": "Początek cyklu",
     "cycleEnd": "Koniec cyklu",
     "excludeFromStats": "Pomiń w statystykach",
@@ -83,6 +86,8 @@
     "shortestMinus20": "Najkrótszy cykl minus 20",
     "mucusPeak": "Dzień szczytu objawu śluzu",
     "mucusPeakPlus3": "Szczyt śluzu +3",
+    "cervixPeak": "Dzień szczytu objawu szyjki macicy",
+    "cervixPeakPlus3": "Szczyt szyjki +3",
     "thirdHighDay": "Trzeci dzień temperatury powyżej linii pokrywającej",
     "lutealLength": "Długość fazy lutealnej",
     "fromCycles": "z {count} cykli",
@@ -116,6 +121,25 @@
       "none": "Brak śluzu",
       "less_fertile": "Mniej płodny",
       "highly_fertile": "Wysoce płodny"
+    },
+    "cervix_position": {
+      "low": "Nisko",
+      "medium": "Średnio",
+      "high": "Wysoko"
+    },
+    "cervix_opening": {
+      "closed": "Zamknięta",
+      "open": "Otwarta"
+    },
+    "cervix_firmness": {
+      "firm": "Twarda",
+      "medium": "Średnia",
+      "soft": "Miękka"
+    },
+    "cervixFirmnessSymbol": {
+      "firm": "T",
+      "medium": "Ś",
+      "soft": "M"
     },
     "symptom": {
       "ovulation_pain": "Ból owulacyjny",
@@ -177,6 +201,9 @@
     "bleeding": "Krwawienie",
     "mucusPeak": "Szczyt śluzu",
     "atypical": "Śluz/wydzielina nietypowa",
+    "cervixPeak": "Szczyt szyjki",
+    "cervixPositionOpening": "Szyjka: położenie, rozwarcie",
+    "cervixFirmness": "Szyjka: twardość",
     "symptoms": "Objawy dodatkowe",
     "fertileDays": "Dni płodne",
     "intercourse": "Współżycie",
@@ -207,7 +234,8 @@
     "coverlineSource": "Pomiar dla linii pokrywającej",
     "track": {
       "title": "Oznaczenia",
-      "mucus": "Śluz"
+      "mucus": "Śluz",
+      "cervix": "Szyjka"
     },
     "confirm": "Potwierdź",
     "editCycle": "Edytuj cykl",
@@ -216,6 +244,8 @@
     "print": "Drukuj",
     "legend": "Legenda",
     "legendFertile": "Dni płodne: pasek ze skosami",
+    "legendCervix": "Szyjka: wysokość kółka = położenie (nisko, średnio, wysoko); pełne = zamknięta, puste = otwarta; przerywane = brak położenia; kropka = brak rozwarcia",
+    "legendFirmness": "Twardość: T twarda, Ś średnia, M miękka",
     "definitions": "Definicje śluzu",
     "lastUpdated": "Zaktualizowano {date}",
     "noCycles": "Brak cykli. Dodaj początek cyklu w kalendarzu."
@@ -274,6 +304,11 @@
       "statsN": "Liczba cykli do obliczenia najkrótszego i najdłuższego",
       "statsNHint": "Uwzględnij tyle ostatnich zakończonych cykli przed oglądanym cyklem. Cykle pominięte w statystykach są ignorowane."
     },
+    "chart": {
+      "title": "Karta",
+      "showNotes": "Pokazuj komentarze",
+      "showNotesHint": "Wyłączone ukrywa komentarze na karcie i w wydruku. Zostają zapisane i można je edytować we wpisie."
+    },
     "data": {
       "title": "Dane",
       "csv": "Pobierz CSV",
@@ -296,9 +331,12 @@
     "sensation": "Odczucie",
     "atypical": "Śluz/wydzielina nietypowa",
     "mucusQuality": "Jakość śluzu",
+    "cervixPosition": "Położenie szyjki",
+    "cervixOpening": "Rozwarcie szyjki",
+    "cervixFirmness": "Twardość szyjki",
     "mucusMark": "Oznaczenie śluzu",
-    "chartNote": "Komentarz na karcie",
-    "notes": "Notatki"
+    "cervixMark": "Oznaczenie szyjki",
+    "chartNote": "Komentarz na karcie"
   },
   "common": {
     "close": "Zamknij",
@@ -332,6 +370,7 @@
       "temperature": "Temperatura",
       "bleeding": "Krwawienie",
       "mucus": "Śluz",
+      "cervix": "Szyjka macicy",
       "symptoms": "Objawy",
       "qualityEmpty": "nie zapisano",
       "auto": "auto",
@@ -340,7 +379,7 @@
       "mucusInfo": "Definicje śluzu",
       "marks": "Oznaczenia",
       "noReadingForMark": "Najpierw wpisz pomiar",
-      "commentAndNotes": "Komentarz i notatki",
+      "comment": "Komentarz",
       "counter": "{count} / {max}"
     }
   },
@@ -367,6 +406,7 @@
     "legend": "Legenda",
     "legendStart": "1. dzień cyklu",
     "legendPeak": "Szczyt śluzu",
+    "legendCervixPeak": "Szczyt szyjki",
     "legendHighlyFertile": "Śluz wysoce płodny",
     "legendLessFertile": "Śluz mniej płodny",
     "legendFertile": "Dni płodne",
