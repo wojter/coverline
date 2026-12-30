@@ -314,7 +314,8 @@ UI rules not in the spec:
 ## 9. Deployment and operations
 
 - One Worker (`worker/wrangler.jsonc`) serves `/api/*` and the built PWA from `frontend/dist`. Settings and secrets: `docs/cloudflare.md`.
-- **Release:** pull requests run `make check` and `wrangler deploy --dry-run`. A push to `master` runs the checks, deploys and creates the next `vX.Y.Z` release; the version is sent as `X-App-Version` on `/api/health`. A manual Release run from another branch also deploys to production.
+- **Release:** pull requests run `make check` and `wrangler deploy --dry-run`, with the npm download cache keyed on both lockfiles (the Release workflow has no cache, since it holds the deploy secrets). A push to `master` runs the checks, deploys and creates the next `vX.Y.Z` release; the version is sent as `X-App-Version` on `/api/health`. A manual Release run from another branch also deploys to production.
+- **Dependency updates:** Dependabot opens one grouped pull request per month for `frontend/`, `worker/` and the GitHub Actions, with a 7-day cooldown (D28). They are merged by hand.
 - Static caching (`_headers`): `/assets/*` gets `immutable`. `index.html`, `sw.js` and the manifest get `no-cache`.
 - **Backup:** the Durable Object's 30-day point-in-time recovery, plus the JSON export (F6 / `/api/export.json`) kept by the owner. There is no automated offsite backup yet (D26).
 - **Restore:** load an export into an empty database through `/api/import` (steps in `docs/cloudflare.md`). Clients pick up the restored data on their next sync and re-apply their unsent ops.

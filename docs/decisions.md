@@ -252,3 +252,17 @@ Where the spec leaves room, it is read as follows:
   - `ALTER TABLE ... DROP COLUMN` / `ADD COLUMN` only: the `chart_note` limit stays at 30.
   - Clear the client cache and refetch: the app would open empty while offline.
 - **Accepted trade-off:** a device still running the old app version rejects its own day edits locally (`cervix_*: unknown field`) once it has synced the new data, until the user taps the update toast. After a deploy, update the app on every device.
+
+## D28. Dependabot opens monthly update PRs
+
+- **Status:** proposed
+- **Decision:**
+  - `.github/dependabot.yml` covers `frontend/` and `worker/` (npm) and the GitHub Actions in `.github/workflows/`.
+  - Schedule: monthly. `cooldown.default-days: 7` keeps the rule that a dependency version is at least 7 days old. Each ecosystem is grouped, so one PR per month and directory.
+  - The pull requests run the normal CI (`make check`, `wrangler deploy --dry-run`). They are merged by hand, never automatically, because a merge to `master` deploys to production.
+  - Dependabot security updates (repository setting, not part of the file) stay on; they ignore the schedule and the cooldown.
+- **Why:** the Node 20 warning on `actions/checkout@v4` and `actions/setup-node@v4` showed that nobody notices outdated dependencies and actions until a deprecation warning appears.
+- **Rejected alternatives:**
+  - Weekly updates: more noise for a small app with one maintainer.
+  - A custom scheduled workflow: more code to maintain for what Dependabot does built in.
+  - Auto-merge on green CI: a green `make check` does not cover how the UI looks, and a merge deploys.

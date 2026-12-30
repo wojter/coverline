@@ -67,6 +67,8 @@ Each device pastes `<client_id>:<client_secret>` once on the connect screen. On 
   - The same version goes to the Git tag and GitHub Release, the Worker version (`--tag`, `--message`) and the `X-App-Version` header on `/api/health`.
   - Every run deploys to production, also from a branch. Uncheck `create_release` to skip the GitHub Release.
 
+- **Dependency updates (`.github/dependabot.yml`):** monthly grouped pull requests (D28). Turn on **Settings → Code security → Dependabot alerts** and **Dependabot security updates** once; they work without the schedule.
+
 Repository secrets (Settings → Secrets and variables → Actions):
 - `CLOUDFLARE_API_TOKEN`: **Edit Cloudflare Workers**, plus **Zone → Workers Routes: Edit** for the Custom Domain.
 - `CLOUDFLARE_ACCOUNT_ID`: your Cloudflare account ID.
