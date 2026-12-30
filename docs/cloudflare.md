@@ -125,7 +125,13 @@ Verify row counts via `GET /api/export.json` before switching DNS.
 3. Deploy (`cd worker && npx wrangler deploy`). Existing phones reconnect with no token changes.
 4. Rollback: remove `routes`, restore the tunnel public hostname, and run `docker compose up -d` from `master` (your `./data/coverline.db` is untouched).
 
-### 6.4 GitHub Actions automatic releases (`.github/workflows/deploy.yml`)
+### 6.4 GitHub Actions: PR checks and versioned releases
+
+- **PR checks (`.github/workflows/ci.yml`):** runs automatically on every pull request — executes `make check` and `wrangler deploy --dry-run`.
+- **Releases (`.github/workflows/deploy.yml`):** deploys on push to `master` or manually from **any branch** (**Actions → Release → Run workflow**; pick the branch in *Use workflow from* or enter `ref`).
+  - Automatically assigns the next SemVer tag (`v0.1.0`, `v0.1.1`, ...; selectable `patch`/`minor`/`major` bump or explicit `version` override). Non-`master` branches get a prerelease suffix `vX.Y.Z-<branch>.<sha>`.
+  - Keeps versions aligned everywhere: Git tag & GitHub Release, Cloudflare Worker version `--tag` / `--message`, and the `X-App-Version` header on `/api/health`.
+  - Uncheck `create_release` for a quick test deploy from a branch without creating a GitHub Release.
 
 Add two repository secrets in GitHub → Settings → Secrets and variables → Actions:
 
@@ -133,9 +139,7 @@ Add two repository secrets in GitHub → Settings → Secrets and variables → 
 - `CLOUDFLARE_ACCOUNT_ID`: your Cloudflare account ID.
 
 Optional repository variable:
-- `HEALTH_URL`: `https://coverline.<domain>/api/health` (verifies `"ok"` after every deploy; requires the `/api/health` Bypass rule below).
-
-Every push to `master` (or manual **Run workflow**) runs `make check` and deploys.
+- `HEALTH_URL`: `https://coverline.<domain>/api/health` (verifies `200 ok` and matching `X-App-Version` after every deploy; requires the `/api/health` Bypass rule below).
 
 ### 6.5 Auto-restart and free monitoring ($0/mo)
 

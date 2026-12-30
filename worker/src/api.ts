@@ -11,6 +11,7 @@ export const SECURITY_HEADERS: Record<string, string> = {
 
 export interface ApiEnv extends AuthEnv {
   IMPORT_SECRET?: string;
+  APP_VERSION?: string;
 }
 
 export interface StoreClient {
@@ -66,9 +67,11 @@ async function dispatch(
 ): Promise<Response> {
   if (pathname === '/api/health' && request.method === 'GET') {
     const ok = await store.health();
+    const headers: Record<string, string> = { 'Content-Type': 'text/plain; charset=utf-8' };
+    if (env.APP_VERSION) headers['X-App-Version'] = env.APP_VERSION;
     return new Response(ok ? 'ok' : 'unhealthy', {
       status: ok ? 200 : 503,
-      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      headers,
     });
   }
 
