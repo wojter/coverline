@@ -2,6 +2,7 @@ import type { JSX } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { CHART, chartDays, chartZoom, chartHeight, columnCenter, curveSegments, mucusRowMatch, noteCharLimit, rowLayout, rowTint, tempBands, tempTicks, tempY, temperatureScale, truncateNote, valueAtY, type Reading, type RowKey, type TempScale } from './layout';
 import { isFertileDay, type Cycle } from '../../domain/cycles';
+import { tempKey } from '../../domain/marks';
 import { SOURCE_IDS, type DayRow, type Marker, type SourceId, type SourceRow, type TempRow } from '../../domain/types';
 import { formatTemp, t } from '../../i18n';
 
@@ -48,7 +49,7 @@ function buildModel(props: ChartProps): Model {
   for (const source of SOURCE_IDS) {
     readings[source] = columns.map((date) => {
       if (!inCycleRange(cycle, date)) return undefined;
-      const row = data.temps[`${date}/${source}`];
+      const row = data.temps[tempKey(date, source)];
       if (row) all.push(row.value);
       return row ? { value: row.value, excluded: row.excluded } : undefined;
     });
@@ -337,7 +338,7 @@ function GridLayer({ model, props }: { model: Model; props: ChartProps }) {
           const cx = columnCenter(index);
           const cy = tempTop + tempY(model.scale, reading.value);
           const row = data.sources[source];
-          const mark = data.temps[`${date}/${source}`]?.mark ?? null;
+          const mark = data.temps[tempKey(date, source)]?.mark ?? null;
           const disturbed = (data.days[date]?.disturbances ?? []).length > 0;
           return (
             <g key={`point-${source}-${date}`}>

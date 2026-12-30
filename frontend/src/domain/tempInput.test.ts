@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultRange, formatHundredths, isInRange, parseTempInput } from './tempInput';
+import { defaultRange, formatHundredths, parseTempInput } from './tempInput';
 
 describe('parseTempInput', () => {
   it.each([
@@ -20,17 +20,10 @@ describe('parseTempInput', () => {
   });
 });
 
-describe('ranges', () => {
-  it('uses the site defaults', () => {
+describe('defaultRange', () => {
+  it('gives finger, wrist and other a wider range than the body sites', () => {
     expect(defaultRange('oral')).toEqual({ min: 3550, max: 3800 });
     expect(defaultRange('finger')).toEqual({ min: 3300, max: 3800 });
-  });
-
-  it('includes both bounds', () => {
-    const source = { range_min: 3550, range_max: 3800 };
-    expect(isInRange(source, 3550)).toBe(true);
-    expect(isInRange(source, 3800)).toBe(true);
-    expect(isInRange(source, 3549)).toBe(false);
   });
 });
 

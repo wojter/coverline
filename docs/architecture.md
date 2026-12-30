@@ -7,49 +7,49 @@
 ## 1. Overview
 
 ```
-phone / PC (installed PWA)                    home server (docker compose, no published ports)
+phone / PC (installed PWA)                    Cloudflare (D25, D26)
 ┌──────────────────────────────┐              ┌───────────────────────────────────────┐
-│ Preact UI (F1–F6)            │    HTTPS     │ cloudflared  (outbound tunnel only)   │
-│ domain/  pure TS logic       │◀── Cloud- ──▶│ app: FastAPI                          │
-│ data/    IndexedDB + outbox  │    flare     │   /api/*  and the static PWA build    │
-│ Service Worker (shell only)  │   Access     │   SQLite (WAL) in /data               │
+│ Preact UI (F1–F6)            │    HTTPS     │ Worker (worker/)                      │
+│ domain/  pure TS logic       │◀── Cloud- ──▶│   /api/*  → UserStore Durable Object  │
+│ data/    IndexedDB + outbox  │    flare     │             (SQLite, EU jurisdiction) │
+│ Service Worker (shell only)  │   Access     │   other paths → static PWA assets     │
 └──────────────────────────────┘              └───────────────────────────────────────┘
 ```
 
 1. The client holds the **whole dataset** in IndexedDB and works offline by default.
 2. All domain logic (cycles, derived values, marks, stats, CSV) lives **only** in `frontend/src/domain/`.
-3. The server validates, stores, snapshots history, serves sync and export, and is backed up. It computes no domain values.
+3. The server validates (with the client's own `data/apply.ts`), stores, snapshots history and serves sync and export. It computes no domain values.
 4. The Service Worker caches only the app shell, never API responses.
 
 ## 2. Stack
 
 | Layer | Choice |
 |---|---|
-| Backend | Python 3.12, FastAPI, uvicorn, Pydantic v2, stdlib `sqlite3`, PyJWT[crypto] |
+| Server | Cloudflare Worker (TypeScript), SQLite Durable Object, `jose` for Access JWTs, Workers Static Assets |
 | Frontend | Preact, TypeScript, Vite, `preact-iso`, `@preact/signals` |
 | UI | Tailwind v4, daisyUI 5 (light/dark theme), `lucide-preact`, hand-written SVG charts |
 | PWA | `vite-plugin-pwa` (generateSW, `registerType: 'prompt'`, `injectRegister: null`, `useRegisterSW` from `virtual:pwa-register/preact`, see D14) |
 | Storage | `idb-keyval` |
 | i18n | Own `t()` over `en.json` / `pl.json`, `Intl` for dates and numbers |
-| Tests | pytest + httpx, vitest, optional Playwright e2e |
-| Deploy | Docker multi-stage (Node build → Python slim), docker compose, `cloudflared` |
+| Tests | vitest (frontend and Worker, the Worker on `node:sqlite`), optional Playwright e2e |
+| Deploy | `wrangler deploy` from GitHub Actions |
 
 ## 3. Network and auth
 
 Cloudflare setup (steps in `docs/cloudflare.md`):
-- Tunnel: public hostname `coverline.<domain>` → `http://app:8000`.
+- The Worker is bound to `coverline.<domain>` as a Custom Domain.
 - Access app **API** on `coverline.<domain>/api`: policy **Service Auth**, include only the device tokens.
 - Access app **Shell** on `coverline.<domain>`: policy **Bypass**. It serves only static files, never data.
 - Turn on **strict service token auth**.
 - Create one service token per device (`coverline-ios`, `coverline-android`, `coverline-pc`). Give each a 1-year duration and an expiration alert.
 
-Backend (`AUTH_MODE=cloudflare`):
+Server (`worker/src/auth.ts`, `AUTH_MODE=cloudflare`):
 1. Read `Cf-Access-Jwt-Assertion` and verify it: RS256, JWKS from `https://<team>.cloudflareaccess.com/cdn-cgi/access/certs` (cached), `aud` = AUD of the API app, `iss` = team domain.
 2. Require `common_name` to be listed in `ALLOWED_SERVICE_TOKENS` (format: `<client_id>=<label>,...`).
 3. The identity is that label (for example `ios`). F6 shows it in place of "logged-in email".
 4. If any check fails, return 401.
 
-`AUTH_MODE=dev` uses `DEV_IDENTITY`. The app refuses to start in this mode unless `ENV=dev`.
+`AUTH_MODE=dev` uses `DEV_IDENTITY`. The server refuses every authenticated request in this mode unless `ENV=dev`.
 
 Client:
 - The user pastes the token once on the connect screen as `<client_id>:<client_secret>`. On iOS this must be done inside the installed app, not in Safari.
@@ -59,7 +59,7 @@ Client:
 
 ## 4. Data (SQLite)
 
-WAL mode, `foreign_keys=ON`, migrations keyed by `PRAGMA user_version`. All tables are `STRICT`. Enum values use the codes from spec 2.4.
+The SQLite storage of the `UserStore` Durable Object. The schema is created by `worker/src/schema.ts`. Durable Objects have no `PRAGMA user_version`, so the schema version is kept in `meta.schema_version`. All tables are `STRICT`. Enum values use the codes from spec 2.4.
 
 ```sql
 CREATE TABLE sources (
@@ -120,7 +120,7 @@ CREATE TABLE temps (
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL CHECK (json_valid(value))) STRICT;
 CREATE TABLE history  (id INTEGER PRIMARY KEY, entity TEXT NOT NULL, key TEXT NOT NULL,
                        snapshot TEXT NOT NULL, device TEXT NOT NULL, changed_at TEXT NOT NULL) STRICT;
-CREATE TABLE meta     (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;   -- data_version
+CREATE TABLE meta     (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;   -- data_version, schema_version
 ```
 
 Column checks, left out above for readability but present on every matching column:
@@ -145,15 +145,16 @@ Rules:
 - Every update or delete first copies the old row into `history`, with the device label, in the same transaction.
 - Every successful write sets `meta.data_version` to a new random value. It is used as the ETag.
 
-## 5. API (`/api`, all require auth except `/health`)
+## 5. API (`/api`, all require auth except `/health` and `/import`)
 
 | Method | Path | Returns |
 |---|---|---|
-| GET | `/health` | `ok` (used by the docker healthcheck) |
+| GET | `/health` | `ok` after `SELECT 1`, with the `X-App-Version` header (used by uptime monitoring) |
 | GET | `/me` | `{device}` |
 | GET | `/data` | Full dataset. Supports `If-None-Match`, so an unchanged dataset gets `304`. |
 | POST | `/sync` | Applies ops. Returns `{version, rejected: [{index, error}]}`. |
 | GET | `/export.json` | Full dataset plus history, as a download |
+| POST | `/import` | Restores an `/export.json` file into an empty database. Needs the `X-Import-Secret` header; returns `404` while the `IMPORT_SECRET` Worker secret is unset and `409` if the database is not empty (D26). |
 
 An op is one change to one row, identified by `entity` and `key`. It either sets some fields (`set`) or deletes the row (`delete: true`):
 
@@ -166,7 +167,7 @@ An op is one change to one row, identified by `entity` and `key`. It either sets
 - Entities: `day`, `temp`, `cycle`, `source`, `setting`. Keys are strings. A cycle's key is its id.
 - Fields not listed in `set` are kept. A field set to `null` is cleared.
 - Valid ops are applied in order, in one transaction. Invalid ops are skipped and listed in `rejected`.
-- Each op runs in its own savepoint, so an op that fails a database constraint (for example a duplicate `start_date`) is rejected alone.
+- Each op is checked with `data/apply.ts` against the dataset as it is after the ops before it, so an invalid op (for example a duplicate `start_date`) is rejected alone.
 - The server checks codes, dates, `chart_note` length (30 characters or fewer), mark values, that a reading or coverline is within its source's range, and the single-row rules in section 4 (checked on the merged row).
 - The client enforces the cross-row rules: mark uniqueness per cycle and the cycle boundary rules of spec 2.5.
 - A change that touches several rows is sent as several ops in one request. Examples: moving a mark, or splitting a cycle that has an `end_date`.
@@ -232,7 +233,7 @@ Rows (every field is nullable unless a default is given):
 | `setting`, `cycle_number_start` | value | JSON integer `>= 1`, default `1` |
 | `setting`, `stats_n` | value | JSON integer `>= 1`, default `12` |
 
-Op rules (the server in `sync.py` and the client in `data/apply.ts` follow them identically):
+Op rules (implemented once in `frontend/src/data/apply.ts`, run by the client and the Worker):
 
 1. An op is `{entity, key, set}` or `{entity, key, delete: true}`, with no other properties. `set` is a non-empty object holding only fields of that entity. For a setting, `set` is `{value: <json>}` and the map entry becomes that value.
 2. `set` on an existing row merges: listed fields are replaced, `null` clears, unlisted fields are kept.
@@ -245,15 +246,14 @@ Op rules (the server in `sync.py` and the client in `data/apply.ts` follow them 
 9. `POST /sync` returns `{version, rejected: [{index, error}]}`. `index` points into the sent ops. `error` is display text that names the field and never echoes the value. Tests compare only the indexes.
 
 Fixtures in `fixtures/`:
-- `dataset.sample.json`: a valid dataset with two cycles, used by client tests and as an example.
-- `ops.cases.json`: `{seed, cases: [{name, before, ops, after, rejected}]}`, run by A2 (pytest) and C2 (vitest).
+- `ops.cases.json`: `{seed, cases: [{name, before, ops, after, rejected}]}`, run by `data/apply.test.ts` and `worker/src/worker.test.ts`.
   - `seed` is a fresh database: both seeded sources (D18), the default settings, no cycles, days or temps.
   - A case's starting data is `{...seed, ...before}` and the expected result is `{...start, ...after}`: a map given in the case replaces that whole map, a missing one is inherited. `before` and `after` may be omitted.
   - `rejected` is the sorted list of op indexes that must be rejected. There is no `version` in fixtures.
 
 ## 6. Client data and sync
 
-IndexedDB holds four keys: `data` (the whole dataset), `outbox` (pending ops), `failed` (rejected ops) and `meta` (token, ETag, local schema version, language, theme; see D16).
+IndexedDB holds four keys: `data` (the whole dataset), `outbox` (pending ops), `failed` (rejected ops) and `meta` (token, ETag, language, theme, storage persistence; see D16). A change to this layout must add a migration of the stored keys.
 
 1. **Save:** apply the op to `data` in memory, then write `data` and `outbox` together with `setMany`. Update the signals and start a sync. The UI shows "saved locally", then "synced".
 2. **Sync:**
@@ -264,23 +264,23 @@ IndexedDB holds four keys: `data` (the whole dataset), `outbox` (pending ops), `
    - 401, 403 or `opaqueredirect` (fetch with `redirect: 'manual'`): show a "token invalid or expired" banner and keep the outbox.
 4. **Triggers:** app start, after a save, the `online` event, `visibilitychange` to visible, and the manual button in F6.
 5. **Conflicts:** last write wins per field. Unsent local edits win over server data. Retrying an op that was already applied is harmless. Cross-row results of a merge (a mark used twice in a cycle, a cycle date outside its cycle) are shown as warnings (spec 2.1, 2.5), never fixed silently.
-6. **Local schema:** on start, run migrations on `meta.schema`.
-7. **App updates:** show an "update available" toast and reload only when the user taps it, never while a form has unsaved input.
-8. **Storage:** call `navigator.storage.persist()` on first run and show the result in F6.
-9. **Today:** the device's local date.
+6. **App updates:** show an "update available" toast and reload only when the user taps it, never while a form has unsaved input.
+7. **Storage:** call `navigator.storage.persist()` once, on first run.
+8. **Today:** the device's local date.
 
 ## 7. Code layout
 
 ```
-backend/app/   main.py (static files, SPA fallback, headers), auth.py, db.py, migrations.py,
-               models.py (Pydantic ops, enums), sync.py, export.py, backup.py, restore.py
-backend/tests/
-frontend/src/  domain/      cycles, derive, marks, stats, tempInput, csv   (+ *.test.ts)
-               data/        db, sync, store (signals)
+frontend/src/  domain/      cycles, dates, derive, marks, stats, tempInput, csv, types  (+ *.test.ts)
+               data/        apply (op rules), db (IndexedDB), state (signals), store, sync
                i18n/        en.json, pl.json, index.ts
-               components/  Chips, TempInput, CycleRing, SyncBadge, chart/
+               form/        day form state: useDayDraft (autosave, D24), draftOps
+               components/  shared UI (Card, DayForm, Day1Prompt, Chips, TempInput, CycleRing, SyncBadge, ...), chart/
                views/       Today, Entry, Chart, Calendar, Stats, Settings  (lazy)
-compose.yaml, Dockerfile
+frontend/public/_headers    security and cache headers for static files
+worker/src/    index.ts (routing, Durable Object), api.ts, auth.ts, store.ts, schema.ts
+fixtures/      ops.cases.json
+scripts/       dev_seed.py
 ```
 
 UI rules not in the spec:
@@ -290,7 +290,7 @@ UI rules not in the spec:
 
 ## 8. Security and logging
 
-- Headers on every response:
+- Headers on every response (`worker/src/api.ts` for `/api/*`, `frontend/public/_headers` for static files):
   - CSP `default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`
   - `X-Content-Type-Options: nosniff`
   - `Referrer-Policy: no-referrer`
@@ -306,21 +306,15 @@ UI rules not in the spec:
 
 ## 9. Deployment and operations
 
-- `compose.yaml` runs two services:
-  - `app`: volume `./data:/data`, healthcheck on `/api/health`
-  - `cloudflared`: reads `TUNNEL_TOKEN` from `.env`
-- No `ports:`. If a host port is ever needed, use `127.0.0.1:8000:8000` only. A plain `8000:8000` bypasses UFW and opens the port to the LAN.
-- Static caching: `/assets/*` gets `immutable`. `index.html`, `sw.js` and the manifest get `no-cache`.
-- **Backup:** a host systemd timer runs `docker compose exec app python -m app.backup` daily. It writes a SQLite `.backup()` to `/data/backup` and keeps 30 copies. Then `restic` copies `/data/backup` to R2 or B2, encrypted.
-- **Restore:**
-  1. `docker compose stop app`
-  2. `docker compose run --rm app python -m app.restore <file>` (runs `integrity_check`, then swaps the file)
-  3. `docker compose start app`
-  - Clients pick up the restored data on their next sync and re-apply their unsent ops.
+- One Worker (`worker/wrangler.jsonc`) serves `/api/*` and the built PWA from `frontend/dist`. Settings and secrets: `docs/cloudflare.md`.
+- **Release:** pull requests run `make check` and `wrangler deploy --dry-run`. A push to `master` runs the checks, deploys and creates the next `vX.Y.Z` release; the version is sent as `X-App-Version` on `/api/health`. A manual Release run from another branch also deploys to production.
+- Static caching (`_headers`): `/assets/*` gets `immutable`. `index.html`, `sw.js` and the manifest get `no-cache`.
+- **Backup:** the Durable Object's 30-day point-in-time recovery, plus the JSON export (F6 / `/api/export.json`) kept by the owner. There is no automated offsite backup yet (D26).
+- **Restore:** load an export into an empty database through `/api/import` (steps in `docs/cloudflare.md`). Clients pick up the restored data on their next sync and re-apply their unsent ops.
 - **Local dev:**
-  - Run `ENV=dev AUTH_MODE=dev` with `vite dev` and `uvicorn` on localhost, using `./data-dev`, never the production DB.
+  - `make dev-api` runs the Worker with `ENV=dev AUTH_MODE=dev` on `localhost:8787`, with its own local database in `worker/.wrangler/state/`. `make dev-web` runs Vite on `localhost:5173` and proxies `/api` to it.
   - `localhost` is a secure context, so the Service Worker works there.
-  - Android phone: `adb reverse tcp:5173 tcp:5173`. iOS: use the tunnel URL.
+  - Android phone: `adb reverse tcp:5173 tcp:5173`. iOS: no local option; use production.
   - Never add a "trust localhost" rule.
 
 ## 10. Spikes (verify first, on both phones)

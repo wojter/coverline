@@ -1,8 +1,7 @@
 {
   "app": {
     "name": "Coverline",
-    "notFound": "Nie znaleziono strony",
-    "placeholder": "Wkrótce, w następnym kroku."
+    "notFound": "Nie znaleziono strony"
   },
   "connect": {
     "title": "Połącz to urządzenie",
@@ -10,7 +9,6 @@
   },
   "nav": {
     "today": "Dziś",
-    "entry": "Wpis",
     "chart": "Karta",
     "calendar": "Kalendarz",
     "stats": "Statystyki",
@@ -78,7 +76,6 @@
     "cycleNotes": "Notatki cyklu"
   },
   "computed": {
-    "cycleNo": "Cykl nr",
     "cycleLength": "Długość cyklu",
     "lastMenstruation": "Ostatni dzień miesiączki",
     "shortestLongest": "Najkrótszy / najdłuższy z ostatnich {n}",
@@ -88,7 +85,6 @@
     "mucusPeakPlus3": "Szczyt śluzu +3",
     "thirdHighDay": "Trzeci dzień temperatury powyżej linii pokrywającej",
     "lutealLength": "Długość fazy lutealnej",
-    "site": "Miejsce pomiaru",
     "fromCycles": "z {count} cykli",
     "cycleDayLabel": "DZIEŃ CYKLU",
     "noCycle": "Brak bieżącego cyklu",
@@ -256,11 +252,6 @@
       "notConnected": "Brak połączenia. Aplikacja działa offline.",
       "offline": "Brak sieci. Token zostaje, synchronizacja wznowi się później."
     },
-    "storage": {
-      "title": "Pamięć",
-      "persisted": "Chroniona przed automatycznym czyszczeniem",
-      "notPersisted": "Przeglądarka może wyczyścić te dane"
-    },
     "sources": {
       "title": "Pomiary",
       "name": "Nazwa",
@@ -288,7 +279,6 @@
       "csv": "Pobierz CSV",
       "json": "Pobierz JSON",
       "jsonError": "Eksport JSON się nie udał. Sprawdź połączenie.",
-      "jsonNeedsConnection": "Połącz urządzenie, aby eksportować JSON.",
       "queue": "Czeka na wysłanie: {count}",
       "failed": "Nieprzyjęte przez serwer",
       "retry": "Ponów",

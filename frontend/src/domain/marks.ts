@@ -1,6 +1,6 @@
 import { daysBetween } from './dates';
 import { type Cycle, cycleAt, recordedDatesIn } from './cycles';
-import { MUCUS_MARK, type Dataset, type MucusMark, type Op, type SourceId, TEMP_MARK } from './types';
+import { MUCUS_MARK, type Dataset, type Op, type SourceId, TEMP_MARK } from './types';
 
 export type Track = 'mucus' | SourceId;
 export const TRACKS: readonly Track[] = ['mucus', '1', '2'];

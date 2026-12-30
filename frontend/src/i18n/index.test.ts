@@ -38,6 +38,19 @@ describe('translation files', () => {
   });
 });
 
+describe('keys used in the code', () => {
+  const sources = import.meta.glob(['../**/*.{ts,tsx}', '!../**/*.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+  const known = new Set(Object.keys(leaves(en)));
+
+  it('exist in the translation files', () => {
+    const missing = Object.entries(sources).flatMap(([file, text]) =>
+      [...text.matchAll(/\bt\('([\w.]+)'/g)].map((m) => m[1]).filter((key) => !known.has(key)).map((key) => `${file}: ${key}`),
+    );
+    expect(Object.keys(sources).length).toBeGreaterThan(20);
+    expect(missing).toEqual([]);
+  });
+});
+
 describe('t', () => {
   it('translates, interpolates and falls back to the key', () => {
     setLanguage('pl');

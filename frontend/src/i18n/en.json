@@ -1,8 +1,7 @@
 {
   "app": {
     "name": "Coverline",
-    "notFound": "Page not found",
-    "placeholder": "Coming in the next step."
+    "notFound": "Page not found"
   },
   "connect": {
     "title": "Connect this device",
@@ -10,7 +9,6 @@
   },
   "nav": {
     "today": "Today",
-    "entry": "Entry",
     "chart": "Chart",
     "calendar": "Calendar",
     "stats": "Stats",
@@ -78,7 +76,6 @@
     "cycleNotes": "Cycle notes"
   },
   "computed": {
-    "cycleNo": "Cycle no.",
     "cycleLength": "Cycle length",
     "lastMenstruation": "Last day of period",
     "shortestLongest": "Shortest / longest of last {n}",
@@ -88,7 +85,6 @@
     "mucusPeakPlus3": "Mucus peak +3",
     "thirdHighDay": "Third high day",
     "lutealLength": "Luteal phase length",
-    "site": "Measurement site",
     "fromCycles": "from {count} cycles",
     "cycleDayLabel": "CYCLE DAY",
     "noCycle": "No current cycle",
@@ -256,11 +252,6 @@
       "notConnected": "Not connected. The app works offline.",
       "offline": "No network. The token is kept, sync resumes later."
     },
-    "storage": {
-      "title": "Storage",
-      "persisted": "Protected from automatic cleanup",
-      "notPersisted": "Browser may clear this data"
-    },
     "sources": {
       "title": "Measurement sources",
       "name": "Name",
@@ -288,7 +279,6 @@
       "csv": "Download CSV",
       "json": "Download JSON",
       "jsonError": "The JSON export failed. Check the connection.",
-      "jsonNeedsConnection": "Connect a device to export JSON.",
       "queue": "Waiting to sync: {count}",
       "failed": "Not accepted by the server",
       "retry": "Retry",

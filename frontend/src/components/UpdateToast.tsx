@@ -1,6 +1,6 @@
 import { useRegisterSW } from 'virtual:pwa-register/preact';
 import { t } from '../i18n';
-import { dirty } from './useDayDraft';
+import { dirty } from '../form/useDayDraft';
 
 // The update is applied only when the user taps the button, never on its own.
 export function UpdateToast() {

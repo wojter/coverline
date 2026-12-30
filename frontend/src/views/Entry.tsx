@@ -1,10 +1,7 @@
-import { useState } from 'preact/hooks';
 import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-preact';
 import { DayForm } from '../components/DayForm';
-import { Day1Prompt } from '../components/Day1Prompt';
 import { SaveBar } from '../components/SaveBar';
-import { isCycleStart, requestDay1, type Day1Request } from '../components/day1';
-import { useDayDraft } from '../components/useDayDraft';
+import { useDayDraft } from '../form/useDayDraft';
 import { cycles } from '../data/state';
 import { cycleAt } from '../domain/cycles';
 import { addDays, isDate } from '../domain/dates';
@@ -17,15 +14,9 @@ export default function Entry({ date }: { date: string }) {
 
 function EntryForm({ date }: { date: string }) {
   const draft = useDayDraft(date);
-  const [request, setRequest] = useState<Day1Request | null>(null);
   const hit = cycleAt(cycles.value, date);
   const title = formatDate(date, 'long');
   const subtitle = hit ? t('entry.cycleDay', { day: hit.day }) : t('entry.noCycle');
-
-  function toggleDay1() {
-    const next = requestDay1(date);
-    if (next) setRequest(next);
-  }
 
   return (
     <div class="flex flex-col gap-4 pb-44 lg:pb-28">
@@ -46,9 +37,8 @@ function EntryForm({ date }: { date: string }) {
           </a>
         </div>
       </nav>
-      <DayForm draft={draft} variant="full" day1={{ checked: isCycleStart(date), onToggle: toggleDay1 }} />
-      <SaveBar onSave={() => void draft.save()} status={draft.status} disabled={!draft.dirty} />
-      {request && <Day1Prompt request={request} onDone={() => setRequest(null)} />}
+      <DayForm draft={draft} variant="full" />
+      <SaveBar onSave={() => void draft.commit()} status={draft.status} disabled={!draft.dirty} />
     </div>
   );
 }

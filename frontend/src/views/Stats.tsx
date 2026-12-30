@@ -1,8 +1,9 @@
-import { SourceMarker } from '../components/SourceMarker';
+import { SectionTitle } from '../components/Card';
+import { SourceMarker, sourceName } from '../components/SourceMarker';
 import { Heading } from '../components/Heading';
 import { cycles, data } from '../data/state';
 import { cycleSummary, cycleTotals, sourceEvaluations } from '../domain/stats';
-import { SOURCE_IDS, type SourceId } from '../domain/types';
+import { SOURCE_IDS } from '../domain/types';
 import { today } from '../domain/dates';
 import { formatDate, formatNumber, t } from '../i18n';
 
@@ -17,7 +18,7 @@ export default function Stats() {
     <div class="flex flex-col gap-4">
       <Heading title={t('nav.stats')} />
       <section class="flex flex-col gap-2">
-        <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">{t('stats.totals')}</h2>
+        <SectionTitle>{t('stats.totals')}</SectionTitle>
         <div class="grid gap-2 lg:grid-cols-2 lg:gap-4">
           <Tiles label={t('stats.overall')} totals={overall} />
           <Tiles label={t('stats.lastN', { n: data.value.settings.stats_n })} totals={lastN} />
@@ -25,7 +26,7 @@ export default function Stats() {
       </section>
 
       <section class="flex flex-col gap-2">
-        <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">{t('stats.cycles')}</h2>
+        <SectionTitle>{t('stats.cycles')}</SectionTitle>
         <div class="flex flex-col gap-2 md:hidden">
           {rows.map(({ cycle, summary }) => (
             <a key={cycle.id} href={`/chart/${cycle.start}`} class={`card flex flex-col gap-1 rounded-box border border-base-300 bg-base-100 p-3 text-sm ${cycle.excluded ? 'opacity-70' : ''}`}>
@@ -38,7 +39,7 @@ export default function Stats() {
               <span class="opacity-80">{t('computed.mucusPeak')}: {summary.mucusPeakCycleDay ?? '–'}</span>
               <span class="opacity-80">{t('field.fertileDays')}: {cycle.row.fertile_start && cycle.row.fertile_end ? `${formatDate(cycle.row.fertile_start, 'short')} – ${formatDate(cycle.row.fertile_end, 'short')}` : '–'}</span>
               {SOURCE_IDS.map((s) => (
-                <span key={s} class="opacity-80">{sourceLabel(s)}: {t('computed.thirdHighDay')} {summary.thirdHighDay[s] ? formatDate(summary.thirdHighDay[s] as string, 'short') : '–'} · {t('computed.lutealLength')} {summary.lutealLength[s] ?? '–'}</span>
+                <span key={s} class="opacity-80">{sourceName(s)}: {t('computed.thirdHighDay')} {summary.thirdHighDay[s] ? formatDate(summary.thirdHighDay[s] as string, 'short') : '–'} · {t('computed.lutealLength')} {summary.lutealLength[s] ?? '–'}</span>
               ))}
             </a>
           ))}
@@ -57,7 +58,7 @@ export default function Stats() {
                   <th key={`s-${s}`} colSpan={2} class="border-l border-base-300">
                     <span class="flex items-center gap-2">
                       <SourceMarker marker={data.value.sources[s].marker} color={data.value.sources[s].color} size={10} />
-                      {sourceLabel(s)}
+                      {sourceName(s)}
                     </span>
                   </th>
                 ))}
@@ -90,7 +91,7 @@ export default function Stats() {
       </section>
 
       <section class="flex flex-col gap-2">
-        <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">{t('stats.sourceEvaluation')}</h2>
+        <SectionTitle>{t('stats.sourceEvaluation')}</SectionTitle>
         <div class="grid grid-cols-2 gap-3">
           {SOURCE_IDS.map((s) => {
             const ev = evaluations[s];
@@ -98,7 +99,7 @@ export default function Stats() {
               <div key={s} class="card flex flex-col gap-2 rounded-box border border-base-300 bg-base-100 p-3 text-sm">
                 <div class="flex items-center gap-2 font-semibold">
                   <SourceMarker marker={data.value.sources[s].marker} color={data.value.sources[s].color} />
-                  <span class="truncate">{sourceLabel(s)}</span>
+                  <span class="truncate">{sourceName(s)}</span>
                 </div>
                 <Row label={t('stats.daysWithReading')} value={String(ev.daysWithReading)} />
                 <Row label={t('stats.missingDays')} value={String(ev.missingDays)} />
@@ -146,8 +147,4 @@ function Row({ label, value }: { label: string; value: string }) {
       <span class="font-semibold tabular-nums">{value}</span>
     </div>
   );
-}
-
-function sourceLabel(s: SourceId): string {
-  return data.value.sources[s].name || t('source.defaultName', { n: s });
 }

@@ -10,8 +10,6 @@ const C2 = '2b9f6d3e-4c5a-4b7f-9d8e-0f1a2b3c4d5e';
 const C3 = '3ca07e4f-5d6b-4c8a-ae9f-1a2b3c4d5e6f';
 const C4 = '4db18f5a-6e7c-4d9b-bfa0-2b3c4d5e6f7a';
 
-export const cycleIds = { C1, C2, C3, C4 };
-
 export const today = '2026-09-20';
 
 const noCycleFields = {

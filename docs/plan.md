@@ -7,14 +7,9 @@
 
 ## Rules for every task
 
-1. Read the referenced sections before writing code.
-2. Touch only the files listed in the task, plus their tests. If another file is needed, say so in the report.
-3. Done = the task's **Done when** holds and `make check` is green.
-4. No domain logic in the backend (D2). No hardcoded UI strings (S4.4). No `style="..."` strings (A8). Logs carry no field values (A8). No third-party requests.
-5. Temperatures are integer hundredths everywhere (DB, wire, IndexedDB, domain). Conversion happens only in `tempInput.ts` and the UI.
-6. A new architectural choice is appended to `decisions.md` as `Dn` with status **proposed**, and the task stops for review.
-7. One commit per task: `<task id>: <summary>`.
-8. UI tasks (1.3, U*): follow the style of the reference apps, never their features (D19).
+See `AGENTS.md`. A task is done when its **Done when** holds and `make check` is green.
+
+Phases 0–4 describe the original build, including the Python backend (track A, tasks 1.1, 1.2, V4) that D26 removed. They are kept as history.
 
 ## Dependency graph
 
@@ -187,3 +182,28 @@ Two-stage plan to move off the home laptop to $0/mo serverless hosting while kee
   - Route each authenticated user to `env.USER_DB.jurisdiction("eu").getByName(userId)` (zero changes to the SQLite data schema).
   - Replace Cloudflare Access device tokens with first-party 6-digit email OTP (Resend free tier) + WebAuthn passkeys; clear IndexedDB on logout / user switch; add account deletion + minimal invite management (admin restricted via `ADMIN_EMAILS` + Cloudflare Access).
 
+
+---
+
+## Phase 6 – Cleanup (D26, branch `chore/cleanup`)
+
+Stage 1 removes what is no longer used; stage 2 simplifies the UI code. Each task updates the docs it affects.
+
+### Stage 1 – Remove the old server and dead code
+
+- **R0 AGENTS.md** – short, general agent rules that match the Worker setup.
+- **R1 Decision** – record `D26` (the Worker is the only server, rollback tag `docker-final`, `/api/import` kept for restore).
+- **R2 Remove the Python backend** – delete `backend/`, Docker, `ops/` and `worker/scripts/export_sqlite.py`; move the seed to `scripts/dev_seed.py`; `make dev-api` runs the Worker; CI without uv; README.
+- **R3 Docs** – `architecture.md`, `cloudflare.md` (restore procedure, no tunnel), this plan.
+- **R4 Dead code** – enable `noUnusedLocals`/`noUnusedParameters`; remove unused exports, components, i18n keys, unreachable branches and duplicates.
+  - Done when: `make check` is green and the app behaves the same.
+
+### Stage 2 – Simpler UI code
+
+- **R5 UI** – a shared `Card`, one `useDay1` hook for Today, Entry and Calendar, form logic (`useDayDraft`, `draftOps`) moved out of `components/` to `src/form/`.
+  - Done when: `make check` is green; day 1, autosave and Settings work as before in `make dev-api` + `make dev-web`; architecture 7 shows the new layout.
+
+### Stage 3 – Tests
+
+- **R6 Test review** – drop tests of trivial wrappers and cases already in `ops.cases.json`; add tests for automatic sync retry, auth on every data route, exclude clearing the mark, and literal `t()` keys existing in the translations.
+  - Done when: each new test fails on the bug it guards against; `make check` is green.

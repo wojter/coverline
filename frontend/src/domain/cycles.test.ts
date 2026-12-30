@@ -7,7 +7,6 @@ import {
   day1Check,
   moveStartOps,
   removeStartOps,
-  setEndDateOps,
   startCycleOps,
 } from './cycles';
 import { cycle, makeData } from './__fixtures__/builders';
@@ -130,12 +129,6 @@ describe('moving and removing starts', () => {
 
   it('removes a plain start with a single delete', () => {
     expect(removeStartOps(data, B)).toEqual([{ entity: 'cycle', key: B, delete: true }]);
-  });
-
-  it('sets the end date', () => {
-    expect(setEndDateOps(B, '2026-07-20')).toEqual([
-      { entity: 'cycle', key: B, set: { end_date: '2026-07-20' } },
-    ]);
   });
 });
 

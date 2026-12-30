@@ -1,5 +1,5 @@
 // Pure chart geometry. Sizes are provisional until spike S3 (decision D21).
-import { daysInRange, today as todayDate } from '../../domain/dates';
+import { daysInRange } from '../../domain/dates';
 import type { DayRow } from '../../domain/types';
 
 export const CHART = {
@@ -229,8 +229,4 @@ export function truncateNote(text: string, maxChars: number): string {
 
 export function noteCharLimit(gridHeight: number): number {
   return Math.floor((gridHeight - 8) / (CHART.noteFontSize * 0.6));
-}
-
-export function todayColumn(columns: string[], today: string = todayDate()): number {
-  return columns.indexOf(today);
 }

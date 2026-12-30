@@ -4,10 +4,13 @@ import { PillChoice, SingleTileChoice, TileChoice } from './Chips';
 import { FieldGroup } from './FieldGroup';
 import { More } from './More';
 import { MucusInfo } from './MucusInfo';
+import { sourceName } from './SourceMarker';
 import { TempInput } from './TempInput';
 import { ToggleRow } from './ToggleRow';
 import { BLEED_BG } from './tokens';
-import type { DayDraft } from './useDayDraft';
+import { Card } from './Card';
+import { isCycleStart, useDay1 } from './Day1Prompt';
+import type { DayDraft } from '../form/useDayDraft';
 import type { Track } from '../domain/marks';
 import { BLEEDING, DISTURBANCE, INTERCOURSE, MUCUS_FEATURE, MUCUS_MARK, MUCUS_QUALITY, SENSATION, SOURCE_IDS, SYMPTOM, TEMP_MARK, type SourceId } from '../domain/types';
 import { derivedMucusQuality, mucusQuality } from '../domain/derive';
@@ -16,8 +19,9 @@ import { t } from '../i18n';
 
 const LENGTH_LIMIT = 30;
 
-export function DayForm({ draft, variant, day1 }: { draft: DayDraft; variant: 'full' | 'quick'; day1: { checked: boolean; onToggle: () => void } }) {
+export function DayForm({ draft, variant }: { draft: DayDraft; variant: 'full' | 'quick' }) {
   const full = variant === 'full';
+  const day1 = useDay1();
   const [infoOpen, setInfoOpen] = useState(false);
   const secondRef = useRef<HTMLInputElement>(null);
   const day = draft.day;
@@ -28,8 +32,7 @@ export function DayForm({ draft, variant, day1 }: { draft: DayDraft; variant: 'f
 
   return (
     <div class="flex flex-col gap-4">
-      <section class="card flex flex-col gap-4 rounded-box border border-base-300 bg-base-100 p-4">
-        <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">{t('components.dayForm.temperature')}</h2>
+      <Card title={t('components.dayForm.temperature')}>
         {SOURCE_IDS.map((source) => {
           const temp = draft.temp(source);
           return (
@@ -49,12 +52,10 @@ export function DayForm({ draft, variant, day1 }: { draft: DayDraft; variant: 'f
             />
           );
         })}
-        <div class="flex flex-col gap-2">
-          <ToggleRow label={t('field.cycleDay1')} checked={day1.checked} onChange={day1.onToggle} />
-        </div>
-      </section>
+        <ToggleRow label={t('field.cycleDay1')} checked={isCycleStart(draft.date)} onChange={() => day1.toggle(draft.date)} />
+      </Card>
 
-      <section class="card flex flex-col gap-4 rounded-box border border-base-300 bg-base-100 p-4">
+      <Card>
         {full && (
           <FieldGroup title={t('components.dayForm.bleeding')}>
             <PillChoice
@@ -131,19 +132,19 @@ export function DayForm({ draft, variant, day1 }: { draft: DayDraft; variant: 'f
             <TileChoice options={DISTURBANCE} value={day.disturbances} label={(code) => t(`codes.disturbance.${code}`)} onChange={(value) => draft.setField('disturbances', value)} ariaLabel={t('field.disturbances')} />
           </More>
         )}
-      </section>
+      </Card>
 
       {full && <MarksSection draft={draft} hasTemp={hasTemp} />}
       {full && <NotesSection draft={draft} />}
       {infoOpen && <MucusInfo onClose={() => setInfoOpen(false)} />}
+      {day1.prompt}
     </div>
   );
 }
 
 function MarksSection({ draft, hasTemp }: { draft: DayDraft; hasTemp: (source: SourceId) => boolean }) {
   return (
-    <section class="card flex flex-col gap-4 rounded-box border border-base-300 bg-base-100 p-4">
-      <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">{t('components.dayForm.marks')}</h2>
+    <Card title={t('components.dayForm.marks')}>
       <FieldGroup title={t('field.markMucus')}>
         <PillChoice<string>
           options={MUCUS_MARK}
@@ -154,7 +155,7 @@ function MarksSection({ draft, hasTemp }: { draft: DayDraft; hasTemp: (source: S
         />
       </FieldGroup>
       {SOURCE_IDS.map((source) => (
-        <FieldGroup key={source} title={`${t('field.markTemp')} · ${data.value.sources[source].name || t('source.defaultName', { n: source })}`}>
+        <FieldGroup key={source} title={`${t('field.markTemp')} · ${sourceName(source)}`}>
           <PillChoice<string>
             options={TEMP_MARK}
             value={draft.markValue(source as Track)}
@@ -166,7 +167,7 @@ function MarksSection({ draft, hasTemp }: { draft: DayDraft; hasTemp: (source: S
           {!hasTemp(source) && <p class="text-xs opacity-70">{t('components.dayForm.noReadingForMark')}</p>}
         </FieldGroup>
       ))}
-    </section>
+    </Card>
   );
 }
 
@@ -174,8 +175,7 @@ function NotesSection({ draft }: { draft: DayDraft }) {
   const note = draft.day.chart_note ?? '';
   const length = useMemo(() => [...note].length, [note]);
   return (
-    <section class="card flex flex-col gap-4 rounded-box border border-base-300 bg-base-100 p-4">
-      <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">{t('components.dayForm.commentAndNotes')}</h2>
+    <Card title={t('components.dayForm.commentAndNotes')}>
       <label class="flex flex-col gap-1">
         <span class="text-sm font-semibold">{t('field.chartNote')}</span>
         <input
@@ -194,6 +194,6 @@ function NotesSection({ draft }: { draft: DayDraft }) {
         <span class="text-sm font-semibold">{t('field.notes')}</span>
         <textarea class="textarea w-full" rows={3} value={draft.day.notes ?? ''} onInput={(event) => draft.typeField('notes', (event.target as HTMLTextAreaElement).value)} onBlur={() => void draft.commit()} />
       </label>
-    </section>
+    </Card>
   );
 }

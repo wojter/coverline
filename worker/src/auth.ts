@@ -101,7 +101,7 @@ export async function authenticate(
   return label;
 }
 
-function defaultLog(level: 'info' | 'warn', message: string): void {
+export function defaultLog(level: 'info' | 'warn', message: string): void {
   if (level === 'warn') console.warn(message);
   else console.info(message);
 }
