@@ -164,7 +164,6 @@
     "site": {
       "oral": "Oral",
       "vaginal": "Vaginal",
-      "rectal": "Rectal",
       "finger": "Finger",
       "wrist": "Wrist",
       "other": "Other"
@@ -428,6 +427,9 @@
     "missingDays": "Missing days",
     "excludedReadings": "Excluded readings",
     "cyclesWithRise": "Cycles with a rise",
-    "peakToThird": "Days from mucus peak to third high day"
+    "peakToThird": "Days from mucus peak to third high day",
+    "daysCount": "Days: {n}",
+    "ongoing": "ongoing",
+    "openChart": "Open the chart"
   }
 }

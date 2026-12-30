@@ -57,7 +57,7 @@
 Rules:
 - No dedicated measurement-time field and no day notes. The user writes the time in `chart_note` if wanted.
 - Valid temperature range is set per source, with defaults by site:
-  - `oral`, `vaginal`, `rectal`: 35.50–38.00 °C
+  - `oral`, `vaginal`: 35.50–38.00 °C
   - `finger`, `wrist`, `other`: 33.00–38.00 °C (skin readings run lower)
   - Values outside the range are rejected as typos.
 - Within one cycle, each mark value appears at most once per track. Assigning a value that is already used in that cycle moves it to the new day.
@@ -139,7 +139,6 @@ Rules:
 | | `conceive` | Trying to conceive | Planowane |
 | `site` | `oral` | Oral | Usta |
 | | `vaginal` | Vaginal | Pochwa |
-| | `rectal` | Rectal | Odbyt |
 | | `finger` | Finger | Palec |
 | | `wrist` | Wrist | Nadgarstek |
 | | `other` | Other | Inne |
@@ -279,7 +278,7 @@ Per-cycle table, one row per cycle:
 - cervix peak (as a cycle day)
 - fertile start and end
 - **per source:** third high day, luteal length
-- tap a row to open that cycle's chart
+- tap a row to open that cycle's chart; on a phone each cycle is a card, collapsed to the cycle number, the date range and the number of days, and the other values and the chart link show once it is expanded
 - excluded cycles are listed and marked, but left out of the totals above and of the source evaluation below
 
 Source evaluation, per source independently and shown side by side, to help choose a thermometer:
@@ -291,7 +290,8 @@ Source evaluation, per source independently and shown side by side, to help choo
 
 - **Sources / Pomiary (2):**
   - name: free text, e.g. "Pomiar termometrem X". Defaults are "Pomiar 1" / "Pomiar 2" (EN: "Measurement 1" / "Measurement 2").
-  - site, colour, marker shape
+  - site (`oral`, `vaginal`, `finger`, `wrist`, `other`), colour (one row of swatches), marker shape
+  - each source is a card collapsed to its name, site and range; tap it to edit the rest
   - valid temperature range (defaults from the site, editable)
   - The name and site are shown everywhere: forms, chart legend, stats, export.
 - **Language / Język:** English / polski.
@@ -366,7 +366,7 @@ Source evaluation, per source independently and shown side by side, to help choo
 9. Count marks are manual and kept separately per track: mucus P, 1, 2, 3; cervix P, 1, 2, 3; each temperature source 1, 2, 3, 4. Mucus peak, cervix peak and third high day are derived from them.
 10. Temperature validation: range per source, with defaults by site (35.50–38.00 core, 33.00–38.00 skin).
 11. Count marks may skip days (e.g. a disturbed reading). They cannot be placed on an excluded reading or a missing reading.
-12. One shared temperature scale for both sources. This assumes sources with similar values (oral, vaginal, rectal). A skin source will stretch the grid, and that is accepted for the PoC.
+12. One shared temperature scale for both sources. This assumes sources with similar values (oral, vaginal). A skin source will stretch the grid, and that is accepted for the PoC.
 13. Cycles are stored with their own start date and an optional end date. Moving a start keeps the cycle's data. The end date is only for breaks in observations.
 14. A cycle can be excluded from statistics. It stays visible and printable.
 15. Shortest / longest of last N and −21 / −20 are always computed for the viewed cycle, from cycles that ended before it.

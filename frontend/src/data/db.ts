@@ -45,12 +45,19 @@ export async function loadStored(): Promise<Stored> {
   return current;
 }
 
-export const DATA_SCHEMA = 2;
+export const DATA_SCHEMA = 3;
 
 // Brings keys stored by an older app version up to DATA_SCHEMA, offline (architecture 6, D27).
 export function migrateStored(stored: Stored): Stored {
-  if ((stored.meta.schema ?? 1) >= DATA_SCHEMA) return stored;
+  const from = stored.meta.schema ?? 1;
+  if (from >= DATA_SCHEMA) return stored;
+  const current = from < 2 ? toSchema2(stored) : stored;
+  return { ...toSchema3(current), meta: { ...stored.meta, schema: DATA_SCHEMA } };
+}
+
+function toSchema2(stored: Stored): Stored {
   return {
+    ...stored,
     data: stored.data && {
       ...stored.data,
       days: Object.fromEntries(Object.entries(stored.data.days).map(([date, row]) => [date, dayV2(row)])),
@@ -58,8 +65,27 @@ export function migrateStored(stored: Stored): Stored {
     },
     outbox: withoutDayNotes(stored.outbox),
     failed: stored.failed.flatMap((entry) => withoutDayNotes([entry.op]).map((op) => ({ ...entry, op }))),
-    meta: { ...stored.meta, schema: DATA_SCHEMA },
   };
+}
+
+// The `rectal` site was removed; it becomes `other` (D27).
+function toSchema3(stored: Stored): Stored {
+  const sources = stored.data && Object.fromEntries(Object.entries(stored.data.sources).map(([id, row]) => [id, siteV3(row)]));
+  return {
+    ...stored,
+    data: stored.data && { ...stored.data, sources: sources as unknown as Dataset['sources'] },
+    outbox: stored.outbox.map(opV3),
+    failed: stored.failed.map((entry) => ({ ...entry, op: opV3(entry.op) })),
+  };
+}
+
+function siteV3<T extends { site: string }>(row: T): T {
+  return row.site === 'rectal' ? { ...row, site: 'other' } : row;
+}
+
+function opV3(op: Op): Op {
+  if (op.entity !== 'source' || !('set' in op) || op.set.site !== 'rectal') return op;
+  return { ...op, set: { ...op.set, site: 'other' } } as Op;
 }
 
 function dayV2(row: DayRow): DayRow {

@@ -31,6 +31,29 @@ describe('migrateStored', () => {
     expect(result.meta).toEqual({ token: 't', schema: DATA_SCHEMA });
   });
 
+  it('turns the removed rectal site into other in data, outbox and failed ops (schema 2 to 3)', () => {
+    const data = seedDataset();
+    (data.sources['1'] as { site: string }).site = 'rectal';
+    const outbox: Op[] = [
+      { entity: 'source', key: '1', set: { site: 'rectal', range_min: 3550 } },
+      { entity: 'source', key: '2', set: { site: 'finger' } },
+      { entity: 'source', key: '2', set: { name: 'x' } },
+    ];
+    const failed = [{ op: { entity: 'source', key: '1', set: { site: 'rectal' } } as Op, error: 'e' }];
+
+    const result = migrateStored({ data, outbox, failed, meta: { schema: 2 } });
+
+    expect(result.data?.sources['1'].site).toBe('other');
+    expect(result.data?.sources['2'].site).toBe('oral');
+    expect(result.outbox).toEqual([
+      { entity: 'source', key: '1', set: { site: 'other', range_min: 3550 } },
+      { entity: 'source', key: '2', set: { site: 'finger' } },
+      { entity: 'source', key: '2', set: { name: 'x' } },
+    ]);
+    expect(result.failed[0].op).toEqual({ entity: 'source', key: '1', set: { site: 'other' } });
+    expect(result.meta.schema).toBe(DATA_SCHEMA);
+  });
+
   it('leaves current data untouched', () => {
     const stored = { data: seedDataset(), outbox: [], failed: [], meta: { schema: DATA_SCHEMA } };
     expect(migrateStored(stored)).toBe(stored);

@@ -38,7 +38,7 @@ export default function Settings() {
 function SourcesCard() {
   return (
     <Card title={t('settings.sources.title')}>
-      <div class="grid gap-3 md:grid-cols-2">
+      <div class="grid items-start gap-3 md:grid-cols-2">
         {SOURCE_IDS.map((id) => (
           <SourceEditor key={id} id={id} />
         ))}
@@ -66,59 +66,64 @@ function SourceEditor({ id }: { id: SourceId }) {
   }
 
   return (
-    <div class="flex flex-col gap-3 rounded-box bg-base-200 p-3">
-      <div class="flex items-center gap-2">
+    <details class="collapse collapse-arrow rounded-box bg-base-200">
+      <summary class="collapse-title flex min-h-11 items-center gap-2">
         <SourceMarker marker={row.marker} color={row.color} />
-        <span class="font-semibold">{sourceName(id)}</span>
+        <span class="flex min-w-0 flex-col">
+          <span class="truncate font-semibold">{sourceName(id)}</span>
+          <span class="text-xs font-normal opacity-70">{t(`codes.site.${row.site}`)} · {formatTemp(row.range_min)} – {formatTemp(row.range_max)}</span>
+        </span>
+      </summary>
+      <div class="collapse-content flex flex-col gap-3">
+        <label class="flex flex-col gap-1">
+          <span class="text-sm font-semibold">{t('settings.sources.name')}</span>
+          <input type="text" class="input w-full text-base" placeholder={t('source.defaultName', { n: id })} value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} onBlur={(event) => {
+            const value = (event.target as HTMLInputElement).value;
+            if (value !== row.name) put({ name: value });
+          }} />
+        </label>
+        <FieldGroup title={t('settings.sources.site')}>
+          <PillChoice<Site>
+            options={SITE}
+            value={row.site}
+            label={(code) => t(`codes.site.${code}`)}
+            onChange={(site) => {
+              if (!site || site === row.site) return;
+              const range = defaultRange(site);
+              put({ site, range_min: range.min, range_max: range.max });
+            }}
+            ariaLabel={t('settings.sources.site')}
+          />
+          <p class="text-xs opacity-70">{t('settings.sources.siteHint')}</p>
+        </FieldGroup>
+        <FieldGroup title={t('settings.sources.colour')}>
+          <div class="grid grid-cols-6 gap-2" role="group" aria-label={t('settings.sources.colour')}>
+            {SOURCE_SWATCHES.map((color) => (
+              <button key={color} type="button" aria-label={color} aria-pressed={row.color === color} class={`flex aspect-square min-h-9 w-full max-w-12 items-center justify-center justify-self-center rounded-full border-2 text-white ${row.color === color ? 'border-base-content' : 'border-base-300'}`} style={{ backgroundColor: color }} onClick={() => put({ color })}>
+                {row.color === color && <Check size={20} strokeWidth={3} aria-hidden="true" />}
+              </button>
+            ))}
+          </div>
+        </FieldGroup>
+        <FieldGroup title={t('settings.sources.marker')}>
+          <PillChoice<Marker>
+            options={MARKER}
+            value={row.marker}
+            label={(code) => t(`codes.marker.${code}`)}
+            onChange={(marker) => marker && put({ marker })}
+            ariaLabel={t('settings.sources.marker')}
+          />
+        </FieldGroup>
+        <FieldGroup title={t('settings.sources.range')}>
+          <div class="grid grid-cols-[1fr_1fr_auto] gap-2">
+            <input type="text" inputMode="decimal" aria-label={t('settings.sources.min')} class="input w-full text-base tabular-nums" value={rangeMin} onInput={(e) => setRangeMin((e.target as HTMLInputElement).value)} />
+            <input type="text" inputMode="decimal" aria-label={t('settings.sources.max')} class="input w-full text-base tabular-nums" value={rangeMax} onInput={(e) => setRangeMax((e.target as HTMLInputElement).value)} />
+            <button type="button" class="btn btn-outline min-h-11 rounded-full" onClick={applyRange}>{t('settings.sources.applyRange')}</button>
+          </div>
+          {rangeError && <p class="text-sm text-error">{rangeError}</p>}
+        </FieldGroup>
       </div>
-      <label class="flex flex-col gap-1">
-        <span class="text-sm font-semibold">{t('settings.sources.name')}</span>
-        <input type="text" class="input w-full text-base" placeholder={t('source.defaultName', { n: id })} value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} onBlur={(event) => {
-          const value = (event.target as HTMLInputElement).value;
-          if (value !== row.name) put({ name: value });
-        }} />
-      </label>
-      <FieldGroup title={t('settings.sources.site')}>
-        <PillChoice<Site>
-          options={SITE}
-          value={row.site}
-          label={(code) => t(`codes.site.${code}`)}
-          onChange={(site) => {
-            if (!site || site === row.site) return;
-            const range = defaultRange(site);
-            put({ site, range_min: range.min, range_max: range.max });
-          }}
-          ariaLabel={t('settings.sources.site')}
-        />
-        <p class="text-xs opacity-70">{t('settings.sources.siteHint')}</p>
-      </FieldGroup>
-      <FieldGroup title={t('settings.sources.colour')}>
-        <div class="flex flex-wrap gap-2" role="group" aria-label={t('settings.sources.colour')}>
-          {SOURCE_SWATCHES.map((color) => (
-            <button key={color} type="button" aria-label={color} aria-pressed={row.color === color} class={`flex h-11 w-11 items-center justify-center rounded-full border-2 text-white ${row.color === color ? 'border-base-content' : 'border-base-300'}`} style={{ backgroundColor: color }} onClick={() => put({ color })}>
-              {row.color === color && <Check size={20} strokeWidth={3} aria-hidden="true" />}
-            </button>
-          ))}
-        </div>
-      </FieldGroup>
-      <FieldGroup title={t('settings.sources.marker')}>
-        <PillChoice<Marker>
-          options={MARKER}
-          value={row.marker}
-          label={(code) => t(`codes.marker.${code}`)}
-          onChange={(marker) => marker && put({ marker })}
-          ariaLabel={t('settings.sources.marker')}
-        />
-      </FieldGroup>
-      <FieldGroup title={t('settings.sources.range')}>
-        <div class="grid grid-cols-[1fr_1fr_auto] gap-2">
-          <input type="text" inputMode="decimal" aria-label={t('settings.sources.min')} class="input w-full text-base tabular-nums" value={rangeMin} onInput={(e) => setRangeMin((e.target as HTMLInputElement).value)} />
-          <input type="text" inputMode="decimal" aria-label={t('settings.sources.max')} class="input w-full text-base tabular-nums" value={rangeMax} onInput={(e) => setRangeMax((e.target as HTMLInputElement).value)} />
-          <button type="button" class="btn btn-outline min-h-11 rounded-full" onClick={applyRange}>{t('settings.sources.applyRange')}</button>
-        </div>
-        {rangeError && <p class="text-sm text-error">{rangeError}</p>}
-      </FieldGroup>
-    </div>
+    </details>
   );
 }
 
