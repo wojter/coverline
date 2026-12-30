@@ -3,6 +3,7 @@ import { buildCycles } from './cycles';
 import { cycle, day, makeData, reading } from './__fixtures__/builders';
 import {
   assignMarkOps,
+  cervixPeak,
   clearReadingOp,
   excludeReadingOp,
   lutealLength,
@@ -19,6 +20,7 @@ const data = makeData({
     '2026-06-10': day({ mark_mucus: 'P' }),
     '2026-06-12': day({ mark_mucus: '1' }),
     '2026-06-14': day({ mark_mucus: '1' }),
+    '2026-06-11': day({ mark_cervix: 'P' }),
   },
   temps: {
     '2026-06-02/1': reading(3600, { mark: '1' }),
@@ -36,6 +38,13 @@ describe('assignMarkOps', () => {
     expect(assignMarkOps(data, cycles, 'mucus', '2026-06-20', 'P')).toEqual([
       { entity: 'day', key: '2026-06-10', set: { mark_mucus: null } },
       { entity: 'day', key: '2026-06-20', set: { mark_mucus: 'P' } },
+    ]);
+  });
+
+  it('moves a cervix mark on its own track and leaves the mucus marks alone', () => {
+    expect(assignMarkOps(data, cycles, 'cervix', '2026-06-10', 'P')).toEqual([
+      { entity: 'day', key: '2026-06-11', set: { mark_cervix: null } },
+      { entity: 'day', key: '2026-06-10', set: { mark_cervix: 'P' } },
     ]);
   });
 
@@ -78,6 +87,7 @@ describe('reading operations', () => {
 describe('derived marks', () => {
   it('finds the peak, the third high day and the luteal length', () => {
     expect(mucusPeak(data, cur)).toBe('2026-06-10');
+    expect(cervixPeak(data, cur)).toBe('2026-06-11');
     expect(thirdHighDay(data, cur, '1')).toBe('2026-06-05');
     expect(thirdHighDay(data, cur, '2')).toBeNull();
     expect(lutealLength(data, cur, '1')).toBeNull();
@@ -105,13 +115,16 @@ describe('markWarnings', () => {
       days: {
         '2026-06-10': day({ mark_mucus: '1' }),
         '2026-06-11': day({ mark_mucus: 'P' }),
-        '2026-06-12': day({ mark_mucus: '1' }),
+        '2026-06-12': day({ mark_mucus: '1', mark_cervix: 'P' }),
+        '2026-06-13': day({ mark_cervix: '2' }),
+        '2026-06-14': day({ mark_cervix: '1' }),
       },
     });
     const warnings = markWarnings(messy, buildCycles(messy)[0]);
     expect(warnings).toEqual([
       { track: 'mucus', kind: 'duplicate', value: '1' },
       { track: 'mucus', kind: 'order' },
+      { track: 'cervix', kind: 'order' },
     ]);
   });
 

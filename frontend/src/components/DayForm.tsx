@@ -12,12 +12,11 @@ import { Card } from './Card';
 import { isCycleStart, useDay1 } from './Day1Prompt';
 import type { DayDraft } from '../form/useDayDraft';
 import type { Track } from '../domain/marks';
-import { BLEEDING, DISTURBANCE, INTERCOURSE, MUCUS_FEATURE, MUCUS_MARK, MUCUS_QUALITY, SENSATION, SOURCE_IDS, SYMPTOM, TEMP_MARK, type SourceId } from '../domain/types';
+import { BLEEDING, CERVIX_FIRMNESS, CERVIX_OPENING, CERVIX_POSITION, DISTURBANCE, INTERCOURSE, MUCUS_FEATURE, MUCUS_MARK, MUCUS_QUALITY, SENSATION, SOURCE_IDS, SYMPTOM, TEMP_MARK, type SourceId } from '../domain/types';
 import { derivedMucusQuality, mucusQuality } from '../domain/derive';
+import { CHART_NOTE_MAX } from '../data/apply';
 import { data } from '../data/state';
 import { t } from '../i18n';
-
-const LENGTH_LIMIT = 30;
 
 export function DayForm({ draft, variant }: { draft: DayDraft; variant: 'full' | 'quick' }) {
   const full = variant === 'full';
@@ -113,6 +112,7 @@ export function DayForm({ draft, variant }: { draft: DayDraft; variant: 'full' |
             </div>
           )}
         </FieldGroup>
+        <CervixGroup draft={draft} />
         {full && (
           <FieldGroup title={t('components.dayForm.symptoms')}>
             <TileChoice options={SYMPTOM} value={day.symptoms} label={(code) => t(`codes.symptom.${code}`)} onChange={(value) => draft.setField('symptoms', value)} ariaLabel={t('field.symptoms')} />
@@ -135,7 +135,7 @@ export function DayForm({ draft, variant }: { draft: DayDraft; variant: 'full' |
       </Card>
 
       {full && <MarksSection draft={draft} hasTemp={hasTemp} />}
-      {full && <NotesSection draft={draft} />}
+      {full && <CommentSection draft={draft} />}
       {infoOpen && <MucusInfo onClose={() => setInfoOpen(false)} />}
       {day1.prompt}
     </div>
@@ -152,6 +152,15 @@ function MarksSection({ draft, hasTemp }: { draft: DayDraft; hasTemp: (source: S
           label={(code) => code}
           onChange={(value) => draft.setMark('mucus', value)}
           ariaLabel={t('field.markMucus')}
+        />
+      </FieldGroup>
+      <FieldGroup title={t('field.markCervix')}>
+        <PillChoice<string>
+          options={MUCUS_MARK}
+          value={draft.markValue('cervix')}
+          label={(code) => code}
+          onChange={(value) => draft.setMark('cervix', value)}
+          ariaLabel={t('field.markCervix')}
         />
       </FieldGroup>
       {SOURCE_IDS.map((source) => (
@@ -171,11 +180,25 @@ function MarksSection({ draft, hasTemp }: { draft: DayDraft; hasTemp: (source: S
   );
 }
 
-function NotesSection({ draft }: { draft: DayDraft }) {
+function CervixGroup({ draft }: { draft: DayDraft }) {
+  const day = draft.day;
+  return (
+    <FieldGroup title={t('components.dayForm.cervix')}>
+      <p class="text-sm font-semibold">{t('field.cervixPosition')}</p>
+      <PillChoice options={CERVIX_POSITION} value={day.cervix_position} label={(code) => t(`codes.cervix_position.${code}`)} onChange={(value) => draft.setField('cervix_position', value)} ariaLabel={t('field.cervixPosition')} />
+      <p class="text-sm font-semibold">{t('field.cervixOpening')}</p>
+      <PillChoice options={CERVIX_OPENING} value={day.cervix_opening} label={(code) => t(`codes.cervix_opening.${code}`)} onChange={(value) => draft.setField('cervix_opening', value)} ariaLabel={t('field.cervixOpening')} />
+      <p class="text-sm font-semibold">{t('field.cervixFirmness')}</p>
+      <PillChoice options={CERVIX_FIRMNESS} value={day.cervix_firmness} label={(code) => t(`codes.cervix_firmness.${code}`)} onChange={(value) => draft.setField('cervix_firmness', value)} ariaLabel={t('field.cervixFirmness')} />
+    </FieldGroup>
+  );
+}
+
+function CommentSection({ draft }: { draft: DayDraft }) {
   const note = draft.day.chart_note ?? '';
   const length = useMemo(() => [...note].length, [note]);
   return (
-    <Card title={t('components.dayForm.commentAndNotes')}>
+    <Card title={t('components.dayForm.comment')}>
       <label class="flex flex-col gap-1">
         <span class="text-sm font-semibold">{t('field.chartNote')}</span>
         <input
@@ -183,16 +206,12 @@ function NotesSection({ draft }: { draft: DayDraft }) {
           class="input w-full"
           value={note}
           onInput={(event) => {
-            const value = [...(event.target as HTMLInputElement).value].slice(0, LENGTH_LIMIT).join('');
+            const value = [...(event.target as HTMLInputElement).value].slice(0, CHART_NOTE_MAX).join('');
             draft.typeField('chart_note', value);
           }}
           onBlur={() => void draft.commit()}
         />
-        <span class="self-end text-xs tabular-nums opacity-70">{t('components.dayForm.counter', { count: length, max: LENGTH_LIMIT })}</span>
-      </label>
-      <label class="flex flex-col gap-1">
-        <span class="text-sm font-semibold">{t('field.notes')}</span>
-        <textarea class="textarea w-full" rows={3} value={draft.day.notes ?? ''} onInput={(event) => draft.typeField('notes', (event.target as HTMLTextAreaElement).value)} onBlur={() => void draft.commit()} />
+        <span class="self-end text-xs tabular-nums opacity-70">{t('components.dayForm.counter', { count: length, max: CHART_NOTE_MAX })}</span>
       </label>
     </Card>
   );

@@ -50,9 +50,9 @@ describe('withoutSent', () => {
   });
 
   it('keeps an entry that changed again while the save ran', () => {
-    const current: Draft = { ...EMPTY, fields: { notes: 'longer text' } };
-    const sent: Draft = { ...EMPTY, fields: { notes: 'longer' } };
-    expect(withoutSent(current, sent).fields).toEqual({ notes: 'longer text' });
+    const current: Draft = { ...EMPTY, fields: { chart_note: 'longer text' } };
+    const sent: Draft = { ...EMPTY, fields: { chart_note: 'longer' } };
+    expect(withoutSent(current, sent).fields).toEqual({ chart_note: 'longer text' });
     expect(isEmpty(withoutSent(current, current))).toBe(true);
   });
 });

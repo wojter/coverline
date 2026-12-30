@@ -61,6 +61,8 @@ Client:
 
 The SQLite storage of the `UserStore` Durable Object. The schema is created by `worker/src/schema.ts`. Durable Objects have no `PRAGMA user_version`, so the schema version is kept in `meta.schema_version`. All tables are `STRICT`. Enum values use the codes from spec 2.4.
 
+Schema changes are numbered migrations (D27). `migrate()` runs every step from the stored `schema_version` up to `SCHEMA_VERSION`, each step in its own transaction, and refuses a version newer than its own. The schema below is version 2. Step 1 → 2 rebuilds `days` (SQLite cannot change a `CHECK`): it drops `notes`, adds the cervix columns, raises the `chart_note` limit to 40 and seeds the `show_chart_notes` setting. `history` is not rewritten, so old day snapshots keep their `notes`.
+
 ```sql
 CREATE TABLE sources (
   id         INTEGER PRIMARY KEY CHECK (id IN (1, 2)),   -- seeded with name '' (D15)
@@ -97,12 +99,15 @@ CREATE TABLE days (
   mucus_features         TEXT,                           -- JSON array of codes
   mucus_atypical         INTEGER,
   mucus_quality_override TEXT,
+  cervix_position        TEXT,
+  cervix_opening         TEXT,
+  cervix_firmness        TEXT,
   symptoms               TEXT,                           -- JSON array of codes
   intercourse            TEXT,                           -- JSON array of codes
   disturbances           TEXT,                           -- JSON array of codes
-  chart_note             TEXT CHECK (length(chart_note) <= 30),
+  chart_note             TEXT CHECK (length(chart_note) <= 40),
   mark_mucus             TEXT,
-  notes                  TEXT,
+  mark_cervix            TEXT,
   updated_at             TEXT NOT NULL
 ) STRICT;
 
@@ -126,7 +131,7 @@ CREATE TABLE meta     (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;   -- d
 Column checks, left out above for readability but present on every matching column:
 - Dates (`date`, `*_date`, `*_day`, `fertile_*`): `CHECK (date(x) IS x)`. Do not use `x = date(x)`: it lets `2026-13-01` and `2026-5-10` through, because the comparison with `NULL` passes the check.
 - Booleans (`excluded`, `excluded_from_stats`, `mucus_atypical`, `prev_cycle_rise`): `CHECK (x IN (0, 1))`.
-- Enums (`site`, `marker`, `bleeding`, `mucus_sensation`, `mucus_quality_override`, `intention`, `mark_mucus` P/1/2/3, `temps.mark` 1/2/3/4): `CHECK (x IN (...))` with the codes from spec 2.4.
+- Enums (`site`, `marker`, `bleeding`, `mucus_sensation`, `mucus_quality_override`, `cervix_position`, `cervix_opening`, `cervix_firmness`, `intention`, `mark_mucus` and `mark_cervix` P/1/2/3, `temps.mark` 1/2/3/4): `CHECK (x IN (...))` with the codes from spec 2.4.
 - JSON arrays: `CHECK (json_valid(x))`. The server also checks the codes inside.
 
 Rules:
@@ -154,7 +159,7 @@ Rules:
 | GET | `/data` | Full dataset. Supports `If-None-Match`, so an unchanged dataset gets `304`. |
 | POST | `/sync` | Applies ops. Returns `{version, rejected: [{index, error}]}`. |
 | GET | `/export.json` | Full dataset plus history, as a download |
-| POST | `/import` | Restores an `/export.json` file into an empty database. Needs the `X-Import-Secret` header; returns `404` while the `IMPORT_SECRET` Worker secret is unset and `409` if the database is not empty (D26). |
+| POST | `/import` | Restores an `/export.json` file into an empty database. Needs the `X-Import-Secret` header; returns `404` while the `IMPORT_SECRET` Worker secret is unset and `409` if the database is not empty (D26). An export from schema 1 is accepted: `days.notes` is dropped (D27). |
 
 An op is one change to one row, identified by `entity` and `key`. It either sets some fields (`set`) or deletes the row (`delete: true`):
 
@@ -168,7 +173,7 @@ An op is one change to one row, identified by `entity` and `key`. It either sets
 - Fields not listed in `set` are kept. A field set to `null` is cleared.
 - Valid ops are applied in order, in one transaction. Invalid ops are skipped and listed in `rejected`.
 - Each op is checked with `data/apply.ts` against the dataset as it is after the ops before it, so an invalid op (for example a duplicate `start_date`) is rejected alone.
-- The server checks codes, dates, `chart_note` length (30 characters or fewer), mark values, that a reading or coverline is within its source's range, and the single-row rules in section 4 (checked on the merged row).
+- The server checks codes, dates, `chart_note` length (40 characters or fewer), mark values, that a reading or coverline is within its source's range, and the single-row rules in section 4 (checked on the merged row).
 - The client enforces the cross-row rules: mark uniqueness per cycle and the cycle boundary rules of spec 2.5.
 - A change that touches several rows is sent as several ops in one request. Examples: moving a mark, or splitting a cycle that has an `end_date`.
 
@@ -200,7 +205,7 @@ Value types:
 | bool | JSON `true` / `false`, never `0` / `1` |
 | code | string from spec 2.4 |
 | code array | non-empty JSON array of codes in spec 2.4 order, no duplicates (`["cloudy", "clear"]`) |
-| mark | string: `"P"`, `"1"`, `"2"`, `"3"` for mucus, `"1"` to `"4"` for temperatures |
+| mark | string: `"P"`, `"1"`, `"2"`, `"3"` for mucus and cervix, `"1"` to `"4"` for temperatures |
 | text | string |
 
 Rows (every field is nullable unless a default is given):
@@ -220,18 +225,18 @@ Rows (every field is nullable unless a default is given):
 | | `fertile_start`, `fertile_end` | date, `fertile_end >= fertile_start` when both are set |
 | | `prev_cycle_rise` | bool (`null` = use the computed value) |
 | | `notes` | text |
-| `day`, date | `bleeding`, `mucus_sensation`, `mucus_quality_override` | code |
+| `day`, date | `bleeding`, `mucus_sensation`, `mucus_quality_override`, `cervix_position`, `cervix_opening`, `cervix_firmness` | code |
 | | `mucus_features`, `symptoms`, `intercourse`, `disturbances` | code array |
 | | `mucus_atypical` | bool |
-| | `chart_note` | text, at most 30 Unicode code points (D17) |
-| | `mark_mucus` | mark `P`/`1`/`2`/`3` |
-| | `notes` | text |
+| | `chart_note` | text, at most 40 Unicode code points (D17) |
+| | `mark_mucus`, `mark_cervix` | mark `P`/`1`/`2`/`3` |
 | `temp`, `<date>/<1\|2>` | `value` | temperature, not null, within the range of its source |
 | | `excluded` | bool, not null, default `false` |
 | | `mark` | mark `1`–`4`, must be `null` when `excluded` is `true` |
 | `setting`, `default_intention` | value | code `intention` or `null`, default `null` |
 | `setting`, `cycle_number_start` | value | JSON integer `>= 1`, default `1` |
 | `setting`, `stats_n` | value | JSON integer `>= 1`, default `12` |
+| `setting`, `show_chart_notes` | value | bool, default `true` |
 
 Op rules (implemented once in `frontend/src/data/apply.ts`, run by the client and the Worker):
 
@@ -254,6 +259,8 @@ Fixtures in `fixtures/`:
 ## 6. Client data and sync
 
 IndexedDB holds four keys: `data` (the whole dataset), `outbox` (pending ops), `failed` (rejected ops) and `meta` (token, ETag, language, theme, storage persistence; see D16). A change to this layout must add a migration of the stored keys.
+
+`meta.schema` holds the client data schema (D27). On start, `db.ts` brings older stored keys up to date before anything else reads them. Version 2: day rows in `data` lose `notes` and get the cervix fields as `null`, `settings` gets `show_chart_notes: true`, and `notes` is removed from day ops in `outbox` and `failed` (an op left with an empty `set` is dropped). This works offline: the app never needs a fresh `GET /data` to open.
 
 1. **Save:** apply the op to `data` in memory, then write `data` and `outbox` together with `setMany`. Update the signals and start a sync. The UI shows "saved locally", then "synced".
 2. **Sync:**

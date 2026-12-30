@@ -1,6 +1,6 @@
 import type { JSX } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { CHART, chartDays, chartZoom, chartHeight, columnCenter, curveSegments, mucusRowMatch, noteCharLimit, rowLayout, rowTint, tempBands, tempTicks, tempY, temperatureScale, truncateNote, valueAtY, type Reading, type RowKey, type TempScale } from './layout';
+import { CHART, ROW_GROUPS, cervixY, chartDays, chartZoom, chartHeight, columnCenter, curveSegments, mucusRowMatch, noteCharLimit, printColumnWidth, rowGroup, rowLayout, rowTint, tempBands, tempTicks, tempY, temperatureScale, truncateNote, valueAtY, type Reading, type RowGroup, type RowKey, type TempScale } from './layout';
 import { isFertileDay, type Cycle } from '../../domain/cycles';
 import { tempKey } from '../../domain/marks';
 import { SOURCE_IDS, type DayRow, type Marker, type SourceId, type SourceRow, type TempRow } from '../../domain/types';
@@ -25,6 +25,7 @@ interface ChartProps {
   today: string;
   visible: Record<SourceId, boolean>;
   mode: 'screen' | 'print';
+  showNotes: boolean;
   onGridTap?: (tap: GridTap) => void;
 }
 
@@ -34,6 +35,7 @@ interface Model {
   rows: ReturnType<typeof rowLayout>;
   height: number;
   width: number;
+  column: number;
   readings: Record<SourceId, (Reading | undefined)[]>;
 }
 
@@ -55,12 +57,15 @@ function buildModel(props: ChartProps): Model {
     });
   }
   const scale = temperatureScale(all);
+  const height = chartHeight(scale);
+  const column = props.mode === 'print' ? printColumnWidth(height, columns.length) : CHART.columnWidth;
   return {
     columns,
     scale,
     rows: rowLayout(scale),
-    height: chartHeight(scale),
-    width: columns.length * CHART.columnWidth,
+    height,
+    width: columns.length * column,
+    column,
     readings,
   };
 }
@@ -80,6 +85,9 @@ export function labelFor(row: RowKey): string {
     cloudy: 'codes.mucus_feature.cloudy',
     dry: 'codes.sensation.dry',
     atypical: 'chart.atypical',
+    cervixPeak: 'chart.cervixPeak',
+    cervixPosition: 'chart.cervixPositionOpening',
+    cervixFirmness: 'chart.cervixFirmness',
     ovulationPain: 'codes.symptom.ovulation_pain',
     breastTension: 'codes.symptom.breast_tension',
     fertile: 'chart.fertileDays',
@@ -94,7 +102,7 @@ export function Chart(props: ChartProps) {
   const grid = <GridLayer model={model} props={props} />;
   if (props.mode === 'print') {
     return (
-      <svg viewBox={`0 0 ${CHART.labelWidth + model.width} ${model.height}`} width="100%" class="block" role="img" aria-label={t('chart.title')}>
+      <svg viewBox={`0 0 ${CHART.labelWidth + model.width} ${model.height}`} width="100%" class="block max-h-[184mm]" role="img" aria-label={t('chart.title')}>
         <LabelsLayer model={model} />
         <g transform={`translate(${CHART.labelWidth} 0)`}>{grid}</g>
       </svg>
@@ -112,8 +120,6 @@ interface LabelBox {
 
 const FULL_LABELS: LabelBox = { width: CHART.labelWidth, group: CHART.groupHeaderWidth, rowFont: 9.5, tickFont: 8.5 };
 const COMPACT_LABELS: LabelBox = { width: CHART.compactLabelWidth, group: CHART.compactGroupHeaderWidth, rowFont: 8.5, tickFont: 8 };
-
-const MUCUS_GROUP_KEYS: ReadonlySet<RowKey> = new Set(['wet', 'stretchy', 'clear', 'moist', 'sticky', 'cloudy', 'dry']);
 
 // Narrow screens get the compact label column. Wide screens scale the whole chart up to the
 // available width and window height (at most CHART.maxZoom), so the cycle fits without scrolling.
@@ -140,7 +146,7 @@ function ScreenChart({ model, props, grid }: { model: Model; props: ChartProps; 
       <svg viewBox={`0 0 ${box.width} ${model.height}`} width={box.width * zoom} height={model.height * zoom} class="shrink-0" aria-hidden="true">
         <LabelsLayer model={model} box={box} />
       </svg>
-      <div class="min-w-0 overflow-x-auto" data-chart-scroll data-column-width={CHART.columnWidth * zoom}>
+      <div class="min-w-0 overflow-x-auto" data-chart-scroll data-column-width={model.column * zoom}>
         <svg viewBox={`0 0 ${model.width} ${model.height}`} width={model.width * zoom} height={model.height * zoom} class="block" role="img" aria-label={t('chart.title')} onClick={(event) => handleTap(event, model, props)}>
           {grid}
         </svg>
@@ -154,15 +160,19 @@ function LabelsLayer({ model, box = FULL_LABELS }: { model: Model; box?: LabelBo
   const tempH = model.rows.find((row) => row.key === 'temp')?.height ?? 0;
   const scaleLeft = box.group;
   const scaleWidth = box.width - scaleLeft;
-  const mucusTop = rowTop(model, 'wet');
-  const mucusH = 7 * CHART.symbolRow;
+  const groups = (Object.keys(ROW_GROUPS) as RowGroup[]).map((group) => {
+    const rows = model.rows.filter((row) => rowGroup(row.key) === group);
+    return { group, top: rows[0].y, height: rows.reduce((sum, row) => sum + row.height, 0) };
+  });
   return (
     <g class="fill-base-content text-[10px]">
       <rect x="0" y={tempTop} width={scaleLeft} height={tempH} class="fill-base-content" fill-opacity={CHART.lightTint} />
       {tempBands(model.scale).map((band) => (
         <rect key={`band-${band.y}`} x={scaleLeft} y={tempTop + band.y} width={scaleWidth} height={band.height} class="fill-base-content" fill-opacity={CHART.lightTint} />
       ))}
-      <rect x="0" y={mucusTop} width={box.group} height={mucusH} class="fill-base-content" fill-opacity={CHART.lightTint} />
+      {groups.map(({ group, top, height }) => (
+        <rect key={`group-${group}`} x="0" y={top} width={box.group} height={height} class="fill-base-content" fill-opacity={CHART.lightTint} />
+      ))}
       <RowTints model={model} width={box.width} mucusOffset={box.group} />
       {tempTicks(model.scale)
         .filter((tick) => tick.top > 0)
@@ -170,22 +180,26 @@ function LabelsLayer({ model, box = FULL_LABELS }: { model: Model; box?: LabelBo
           <line key={`ltick-${tick.value}`} x1={scaleLeft} x2={box.width} y1={tempTop + tick.top} y2={tempTop + tick.top} stroke="var(--color-base-content)" stroke-opacity="0.35" stroke-width="0.75" />
         ))}
       <line x1={scaleLeft} x2={scaleLeft} y1={tempTop} y2={tempTop + tempH} stroke="var(--color-base-content)" stroke-opacity="0.45" stroke-width="0.75" />
-      <line x1={box.group} x2={box.group} y1={mucusTop} y2={mucusTop + mucusH} stroke="var(--color-base-content)" stroke-opacity="0.45" stroke-width="0.75" />
+      {groups.map(({ group, top, height }) => (
+        <line key={`group-line-${group}`} x1={box.group} x2={box.group} y1={top} y2={top + height} stroke="var(--color-base-content)" stroke-opacity="0.45" stroke-width="0.75" />
+      ))}
       <RowLines model={model} width={box.width} mucusOffset={box.group} />
       <line x1="0.5" x2="0.5" y1="0" y2={model.height} stroke="var(--color-base-content)" stroke-opacity="0.5" stroke-width="1" />
       <line x1={box.width - 0.5} x2={box.width - 0.5} y1="0" y2={model.height} stroke="var(--color-base-content)" stroke-opacity="0.5" stroke-width="1" />
       <text transform={`translate(${scaleLeft / 2} ${tempTop + tempH / 2}) rotate(-90)`} text-anchor="middle" dominant-baseline="middle" class="text-[10px] font-bold tracking-wider uppercase">
         {labelFor('temp')}
       </text>
-      <text transform={`translate(${box.group / 2} ${mucusTop + mucusH / 2}) rotate(-90)`} text-anchor="middle" dominant-baseline="middle" class="text-[10px] font-bold tracking-wider uppercase">
-        {t('chart.track.mucus')}
-      </text>
+      {groups.map(({ group, top, height }) => (
+        <text key={`group-label-${group}`} transform={`translate(${box.group / 2} ${top + height / 2}) rotate(-90)`} text-anchor="middle" dominant-baseline="middle" class="text-[10px] font-bold tracking-wider uppercase">
+          {t(`chart.track.${group}`)}
+        </text>
+      ))}
       {model.rows
         .filter((row) => row.key !== 'temp')
         .map((row) => {
           const y = row.y + row.height / 2;
-          const bold = row.key === 'cycleDay' || row.key === 'peak' || row.key === 'fertile';
-          const x = MUCUS_GROUP_KEYS.has(row.key) ? box.group + 5 : 6;
+          const bold = row.key === 'cycleDay' || row.key === 'peak' || row.key === 'cervixPeak' || row.key === 'fertile';
+          const x = rowGroup(row.key) ? box.group + 5 : 6;
           return (
             <text key={row.key} x={x} y={y} dominant-baseline="middle" font-size={box.rowFont} class={bold ? 'font-bold' : 'font-medium'}>
               {labelFor(row.key)}
@@ -209,7 +223,7 @@ function RowTints({ model, width, mucusOffset = 0 }: { model: Model; width: numb
       {model.rows.map((row) => {
         const tint = rowTint(row.key);
         if (!tint) return null;
-        const x = MUCUS_GROUP_KEYS.has(row.key) ? mucusOffset : 0;
+        const x = rowGroup(row.key) ? mucusOffset : 0;
         return <rect key={`tint-${row.key}`} x={x} y={row.y} width={width - x} height={row.height} class="fill-base-content" fill-opacity={tint.opacity} />;
       })}
     </g>
@@ -224,7 +238,8 @@ function RowLines({ model, width, mucusOffset = 0 }: { model: Model; width: numb
       {model.rows.map((row, i) => {
         const prev = model.rows[i - 1];
         const strong = FRAMED_ROWS.has(row.key) || (prev !== undefined && FRAMED_ROWS.has(prev.key));
-        const inset = MUCUS_GROUP_KEYS.has(row.key) && prev !== undefined && MUCUS_GROUP_KEYS.has(prev.key);
+        const group = rowGroup(row.key);
+        const inset = group !== null && prev !== undefined && rowGroup(prev.key) === group;
         const x1 = inset ? mucusOffset : 0;
         return (
           <line
@@ -259,11 +274,11 @@ function handleTap(event: MouseEvent, model: Model, props: ChartProps) {
   const zoom = box.width / model.width;
   const x = (event.clientX - box.left) / zoom;
   const y = (event.clientY - box.top) / zoom;
-  const index = Math.floor(x / CHART.columnWidth);
+  const index = Math.floor(x / model.column);
   const date = model.columns[index];
   if (!date) return;
   const row = rowAt(model, y) ?? 'date';
-  const note = Boolean(props.data.days[date]?.chart_note) && row === 'temp' && y - rowTop(model, 'temp') < noteExtent(props.data.days[date]?.chart_note ?? '');
+  const note = props.showNotes && Boolean(props.data.days[date]?.chart_note) && row === 'temp' && y - rowTop(model, 'temp') < noteExtent(props.data.days[date]?.chart_note ?? '');
   const value = row === 'temp' ? valueAtY(model.scale, y - rowTop(model, 'temp')) : null;
   props.onGridTap({ date, row, value, note });
 }
@@ -273,15 +288,15 @@ function noteExtent(note: string): number {
 }
 
 function GridLayer({ model, props }: { model: Model; props: ChartProps }) {
-  const { cycle, data, today, visible, mode } = props;
+  const { cycle, data, today, visible, mode, showNotes } = props;
   const tempTop = rowTop(model, 'temp');
   const tempHeight = model.rows.find((row) => row.key === 'temp')?.height ?? 0;
-  const W = CHART.columnWidth;
+  const W = model.column;
   const H = model.height;
   return (
     <g>
       <defs>
-        <pattern id="fertile-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <pattern id={`fertile-hatch-${mode}`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <line x1="0" y1="0" x2="0" y2="5" stroke="var(--color-base-content)" stroke-opacity="0.45" stroke-width="1.2" />
         </pattern>
       </defs>
@@ -294,7 +309,7 @@ function GridLayer({ model, props }: { model: Model; props: ChartProps }) {
         const fertileY = rowTop(model, 'fertile');
         return (
           <g key={`col-${date}`}>
-            {isFertileDay(cycle, date) && <rect x={x} y={fertileY} width={W} height={CHART.symbolRow} fill="url(#fertile-hatch)" />}
+            {isFertileDay(cycle, date) && <rect x={x} y={fertileY} width={W} height={CHART.symbolRow} fill={`url(#fertile-hatch-${mode})`} />}
             {date === today && <rect class="print:hidden" x={x + 1} y="1" width={W - 2} height={H - 2} fill="none" stroke="var(--color-primary)" stroke-width="1.5" />}
           </g>
         );
@@ -318,16 +333,16 @@ function GridLayer({ model, props }: { model: Model; props: ChartProps }) {
       {model.columns.map((date, index) => {
         if (!inCycleRange(cycle, date)) return null;
         const note = data.days[date]?.chart_note;
-        if (!note) return null;
+        if (!note || !showNotes) return null;
         const limit = noteCharLimit(tempHeight);
         return (
-          <text key={`note-${date}`} transform={`translate(${columnCenter(index) + 3} ${tempTop + 4}) rotate(-90)`} text-anchor="end" dominant-baseline="middle" font-size={CHART.noteFontSize} font-weight="600" class="fill-base-content opacity-75">
+          <text key={`note-${date}`} transform={`translate(${columnCenter(index, model.column) + 3} ${tempTop + 4}) rotate(-90)`} text-anchor="end" dominant-baseline="middle" font-size={CHART.noteFontSize} font-weight="600" class="fill-base-content opacity-75">
             {truncateNote(note, limit)}
           </text>
         );
       })}
       {SOURCE_IDS.filter((s) => visible[s]).map((source) =>
-        curveSegments(model.readings[source], (value) => tempTop + tempY(model.scale, value)).map((segment, i) => (
+        curveSegments(model.readings[source], (value) => tempTop + tempY(model.scale, value), model.column).map((segment, i) => (
           <polyline key={`curve-${source}-${i}`} points={segment.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke={data.sources[source].color} stroke-width="1.5" stroke-dasharray={mode === 'print' && source === '2' ? '5 3' : undefined} />
         )),
       )}
@@ -335,7 +350,7 @@ function GridLayer({ model, props }: { model: Model; props: ChartProps }) {
         model.columns.map((date, index) => {
           const reading = model.readings[source][index];
           if (!reading) return null;
-          const cx = columnCenter(index);
+          const cx = columnCenter(index, model.column);
           const cy = tempTop + tempY(model.scale, reading.value);
           const row = data.sources[source];
           const mark = data.temps[tempKey(date, source)]?.mark ?? null;
@@ -372,22 +387,24 @@ function intercourseSymbol(day: DayRow | undefined): string | null {
 function RowSymbols({ date, index, model, data, cycle }: { date: string; index: number; model: Model; data: ChartData; cycle: Cycle }) {
   const inCycle = inCycleRange(cycle, date);
   const day = inCycle ? data.days[date] : undefined;
-  const cx = columnCenter(index);
+  const cx = columnCenter(index, model.column);
   const y = (key: RowKey) => rowTop(model, key) + CHART.symbolRow / 2;
   const cycleDay = index + 1;
   const intercourse = intercourseSymbol(day);
+  // Two-character labels shrink on the narrow print columns of a long cycle.
+  const fit = (size: number) => Math.min(size, model.column * 0.6);
   return (
     <g>
-      <text x={cx} y={y('cycleDay')} text-anchor="middle" dominant-baseline="middle" font-size="10" class="fill-base-content tabular-nums">
+      <text x={cx} y={y('cycleDay')} text-anchor="middle" dominant-baseline="middle" font-size={fit(10)} class="fill-base-content tabular-nums">
         {cycleDay}
       </text>
       {inCycle && (
-        <text x={cx} y={y('date')} text-anchor="middle" dominant-baseline="middle" font-size="9" class="fill-base-content tabular-nums">
+        <text x={cx} y={y('date')} text-anchor="middle" dominant-baseline="middle" font-size={fit(9)} class="fill-base-content tabular-nums">
           {date.slice(8)}
         </text>
       )}
       {day?.bleeding && (
-        <text x={cx} y={y('bleeding')} text-anchor="middle" dominant-baseline="middle" font-size="10" font-weight="700" class="fill-base-content">
+        <text x={cx} y={y('bleeding')} text-anchor="middle" dominant-baseline="middle" font-size={fit(10)} font-weight="700" class="fill-base-content">
           {t(`codes.bleedingSymbol.${day.bleeding}`)}
         </text>
       )}
@@ -396,19 +413,49 @@ function RowSymbols({ date, index, model, data, cycle }: { date: string; index: 
           {day.mark_mucus}
         </text>
       )}
-      {(['wet', 'stretchy', 'clear', 'moist', 'sticky', 'cloudy', 'dry'] as RowKey[]).map((key) =>
+      {ROW_GROUPS.mucus.map((key) =>
         day && mucusRowMatch(key, day) ? <circle key={key} cx={cx} cy={y(key)} r="3" class="fill-base-content" /> : null,
       )}
       {day?.mucus_atypical === true && <path d={`M ${cx} ${y('atypical') - 4} L ${cx + 4} ${y('atypical')} L ${cx} ${y('atypical') + 4} L ${cx - 4} ${y('atypical')} Z`} class="fill-base-content" />}
+      {day?.mark_cervix && (
+        <text x={cx} y={y('cervixPeak')} text-anchor="middle" dominant-baseline="middle" font-size="10" font-weight="700" class="fill-base-content">
+          {day.mark_cervix}
+        </text>
+      )}
+      {day && <CervixSymbol day={day} cx={cx} top={rowTop(model, 'cervixPosition')} />}
+      {day?.cervix_firmness && (
+        <text x={cx} y={y('cervixFirmness')} text-anchor="middle" dominant-baseline="middle" font-size="10" font-weight="700" class="fill-base-content">
+          {t(`codes.cervixFirmnessSymbol.${day.cervix_firmness}`)}
+        </text>
+      )}
       {day?.symptoms?.includes('ovulation_pain') && <circle cx={cx} cy={y('ovulationPain')} r="3" class="fill-base-content" />}
       {day?.symptoms?.includes('breast_tension') && <path d={`M ${cx} ${y('breastTension') - 3.5} L ${cx + 3.5} ${y('breastTension') + 3} L ${cx - 3.5} ${y('breastTension') + 3} Z`} class="fill-base-content" />}
       {intercourse && (
-        <text x={cx} y={y('intercourse')} text-anchor="middle" dominant-baseline="middle" font-size="9.5" font-weight="700" class="fill-base-content">
+        <text x={cx} y={y('intercourse')} text-anchor="middle" dominant-baseline="middle" font-size={Math.min(9.5, model.column * 0.55)} font-weight="700" class="fill-base-content">
           {intercourse}
         </text>
       )}
       {(day?.disturbances ?? []).length > 0 && <circle cx={cx} cy={y('disturbances')} r="3.5" fill="none" class="stroke-base-content" stroke-width="1.5" />}
     </g>
+  );
+}
+
+// Position sets the height, opening the fill: filled when closed, hollow when open (ui-guide F3).
+// A dashed outline means no recorded position; a small dot means no recorded opening.
+function CervixSymbol({ day, cx, top }: { day: DayRow; cx: number; top: number }) {
+  const { cervix_position: position, cervix_opening: opening } = day;
+  if (!position && !opening) return null;
+  const cy = top + cervixY(position);
+  if (!opening) return <circle cx={cx} cy={cy} r="1.8" class="fill-base-content" />;
+  return (
+    <circle
+      cx={cx}
+      cy={cy}
+      r="4"
+      class={opening === 'closed' ? 'fill-base-content stroke-base-content' : 'fill-base-100 stroke-base-content'}
+      stroke-width="1.3"
+      stroke-dasharray={position ? undefined : '2 1.5'}
+    />
   );
 }
 

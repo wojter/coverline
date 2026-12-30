@@ -7,14 +7,14 @@
     "cycles": {},
     "days": {},
     "temps": {},
-    "settings": {"default_intention": null, "cycle_number_start": 1, "stats_n": 12}
+    "settings": {"default_intention": null, "cycle_number_start": 1, "stats_n": 12, "show_chart_notes": true}
   },
   "cases": [
     {
       "name": "partial set keeps the fields it does not list",
       "before": {
         "days": {
-          "2026-11-18": {"bleeding": "bleeding", "mucus_sensation": "moist", "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": null, "mark_mucus": null, "notes": null}
+          "2026-11-18": {"bleeding": "bleeding", "mucus_sensation": "moist", "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "cervix_position": null, "cervix_opening": null, "cervix_firmness": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": null, "mark_mucus": null, "mark_cervix": null}
         }
       },
       "ops": [
@@ -22,7 +22,7 @@
       ],
       "after": {
         "days": {
-          "2026-11-18": {"bleeding": "bleeding", "mucus_sensation": "moist", "mucus_features": ["sticky"], "mucus_atypical": null, "mucus_quality_override": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": null, "mark_mucus": null, "notes": null}
+          "2026-11-18": {"bleeding": "bleeding", "mucus_sensation": "moist", "mucus_features": ["sticky"], "mucus_atypical": null, "mucus_quality_override": null, "cervix_position": null, "cervix_opening": null, "cervix_firmness": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": null, "mark_mucus": null, "mark_cervix": null}
         }
       },
       "rejected": []
@@ -31,7 +31,7 @@
       "name": "null clears a field and keeps the others",
       "before": {
         "days": {
-          "2026-11-18": {"bleeding": "spotting", "mucus_sensation": null, "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": "ból gardła", "mark_mucus": null, "notes": "7:10"}
+          "2026-11-18": {"bleeding": "spotting", "mucus_sensation": null, "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "cervix_position": null, "cervix_opening": null, "cervix_firmness": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": "ból gardła", "mark_mucus": null, "mark_cervix": null}
         }
       },
       "ops": [
@@ -39,7 +39,7 @@
       ],
       "after": {
         "days": {
-          "2026-11-18": {"bleeding": "spotting", "mucus_sensation": null, "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": null, "mark_mucus": null, "notes": "7:10"}
+          "2026-11-18": {"bleeding": "spotting", "mucus_sensation": null, "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "cervix_position": null, "cervix_opening": null, "cervix_firmness": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": null, "mark_mucus": null, "mark_cervix": null}
         }
       },
       "rejected": []
@@ -52,7 +52,7 @@
       ],
       "after": {
         "days": {
-          "2026-11-19": {"bleeding": null, "mucus_sensation": "dry", "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": null, "mark_mucus": null, "notes": null}
+          "2026-11-19": {"bleeding": null, "mucus_sensation": "dry", "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "cervix_position": null, "cervix_opening": null, "cervix_firmness": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": null, "mark_mucus": null, "mark_cervix": null}
         },
         "temps": {
           "2026-11-19/1": {"value": 3645, "excluded": false, "mark": null}
@@ -83,7 +83,7 @@
           "0b7c2f4e-6a1d-4c3e-9f2a-1d2e3f4a5b6c": {"start_date": "2026-11-01", "end_date": null, "excluded_from_stats": false, "intention": null, "first_mucus_day": null, "first_hf_mucus_day": null, "coverline_1": null, "coverline_2": null, "fertile_start": null, "fertile_end": null, "prev_cycle_rise": null, "notes": null}
         },
         "days": {
-          "2026-11-18": {"bleeding": "bleeding", "mucus_sensation": null, "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": null, "mark_mucus": null, "notes": null}
+          "2026-11-18": {"bleeding": "bleeding", "mucus_sensation": null, "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "cervix_position": null, "cervix_opening": null, "cervix_firmness": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": null, "mark_mucus": null, "mark_cervix": null}
         },
         "temps": {
           "2026-11-18/1": {"value": 3645, "excluded": false, "mark": "2"},
@@ -106,7 +106,7 @@
       "name": "delete of a missing row is a no-op, not rejected",
       "before": {
         "days": {
-          "2026-11-18": {"bleeding": "bleeding", "mucus_sensation": null, "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": null, "mark_mucus": null, "notes": null}
+          "2026-11-18": {"bleeding": "bleeding", "mucus_sensation": null, "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "cervix_position": null, "cervix_opening": null, "cervix_firmness": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": null, "mark_mucus": null, "mark_cervix": null}
         }
       },
       "ops": [
@@ -208,17 +208,17 @@
       "rejected": [1]
     },
     {
-      "name": "chart_note is at most 30 Unicode code points (D17)",
+      "name": "chart_note is at most 40 Unicode code points (D17)",
       "ops": [
-        {"entity": "day", "key": "2026-11-18", "set": {"chart_note": "abcdefghijklmnopqrstuvwxyz01234"}},
-        {"entity": "day", "key": "2026-11-18", "set": {"chart_note": "ból gardła, zła noc, kaszel ąę"}},
-        {"entity": "day", "key": "2026-11-19", "set": {"chart_note": "𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀"}},
-        {"entity": "day", "key": "2026-11-19", "set": {"chart_note": "𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀"}}
+        {"entity": "day", "key": "2026-11-18", "set": {"chart_note": "abcdefghijklmnopqrstuvwxyz0123456789abcde"}},
+        {"entity": "day", "key": "2026-11-18", "set": {"chart_note": "ból gardła, zła noc, kaszel ąę, pomiar 7"}},
+        {"entity": "day", "key": "2026-11-19", "set": {"chart_note": "𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀"}},
+        {"entity": "day", "key": "2026-11-19", "set": {"chart_note": "𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀"}}
       ],
       "after": {
         "days": {
-          "2026-11-18": {"bleeding": null, "mucus_sensation": null, "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": "ból gardła, zła noc, kaszel ąę", "mark_mucus": null, "notes": null},
-          "2026-11-19": {"bleeding": null, "mucus_sensation": null, "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": "𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀", "mark_mucus": null, "notes": null}
+          "2026-11-18": {"bleeding": null, "mucus_sensation": null, "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "cervix_position": null, "cervix_opening": null, "cervix_firmness": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": "ból gardła, zła noc, kaszel ąę, pomiar 7", "mark_mucus": null, "mark_cervix": null},
+          "2026-11-19": {"bleeding": null, "mucus_sensation": null, "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "cervix_position": null, "cervix_opening": null, "cervix_firmness": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": "𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀𝐀", "mark_mucus": null, "mark_cervix": null}
         }
       },
       "rejected": [0, 3]
@@ -226,18 +226,18 @@
     {
       "name": "dates must be real YYYY-MM-DD dates, in keys and in fields",
       "ops": [
-        {"entity": "day", "key": "2026-13-01", "set": {"notes": "x"}},
-        {"entity": "day", "key": "2026-5-10", "set": {"notes": "x"}},
+        {"entity": "day", "key": "2026-13-01", "set": {"chart_note": "x"}},
+        {"entity": "day", "key": "2026-5-10", "set": {"chart_note": "x"}},
         {"entity": "temp", "key": "2026-13-01/1", "set": {"value": 3650}},
         {"entity": "cycle", "key": "0b7c2f4e-6a1d-4c3e-9f2a-1d2e3f4a5b6c", "set": {"start_date": "2026-5-10"}},
-        {"entity": "day", "key": "2026-02-29", "set": {"notes": "x"}},
-        {"entity": "day", "key": "2028-02-29", "set": {"notes": "x"}},
+        {"entity": "day", "key": "2026-02-29", "set": {"chart_note": "x"}},
+        {"entity": "day", "key": "2028-02-29", "set": {"chart_note": "x"}},
         {"entity": "cycle", "key": "0b7c2f4e-6a1d-4c3e-9f2a-1d2e3f4a5b6c", "set": {"start_date": "2026-11-01", "end_date": "2026-13-01"}},
         {"entity": "cycle", "key": "0b7c2f4e-6a1d-4c3e-9f2a-1d2e3f4a5b6c", "set": {"start_date": "2026-11-01"}}
       ],
       "after": {
         "days": {
-          "2028-02-29": {"bleeding": null, "mucus_sensation": null, "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": null, "mark_mucus": null, "notes": "x"}
+          "2028-02-29": {"bleeding": null, "mucus_sensation": null, "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "cervix_position": null, "cervix_opening": null, "cervix_firmness": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": "x", "mark_mucus": null, "mark_cervix": null}
         },
         "cycles": {
           "0b7c2f4e-6a1d-4c3e-9f2a-1d2e3f4a5b6c": {"start_date": "2026-11-01", "end_date": null, "excluded_from_stats": false, "intention": null, "first_mucus_day": null, "first_hf_mucus_day": null, "coverline_1": null, "coverline_2": null, "fertile_start": null, "fertile_end": null, "prev_cycle_rise": null, "notes": null}
@@ -264,7 +264,7 @@
           "5f0e9a7c-2b4d-4e8f-a1c3-7d6e5f4a3b2c": {"start_date": "2026-10-29", "end_date": null, "excluded_from_stats": false, "intention": null, "first_mucus_day": null, "first_hf_mucus_day": null, "coverline_1": null, "coverline_2": null, "fertile_start": null, "fertile_end": null, "prev_cycle_rise": null, "notes": null}
         },
         "days": {
-          "2026-10-29": {"bleeding": "bleeding", "mucus_sensation": null, "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": null, "mark_mucus": null, "notes": null}
+          "2026-10-29": {"bleeding": "bleeding", "mucus_sensation": null, "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "cervix_position": null, "cervix_opening": null, "cervix_firmness": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": null, "mark_mucus": null, "mark_cervix": null}
         }
       },
       "rejected": [0, 2]
@@ -281,7 +281,7 @@
       ],
       "after": {
         "days": {
-          "2026-11-18": {"bleeding": null, "mucus_sensation": null, "mucus_features": ["cloudy", "sticky", "clear", "stretchy"], "mucus_atypical": null, "mucus_quality_override": null, "symptoms": ["ovulation_pain", "breast_tension"], "intercourse": ["morning", "evening"], "disturbances": ["alcohol", "short_sleep", "late_measurement", "illness", "stress", "travel"], "chart_note": null, "mark_mucus": null, "notes": null}
+          "2026-11-18": {"bleeding": null, "mucus_sensation": null, "mucus_features": ["cloudy", "sticky", "clear", "stretchy"], "mucus_atypical": null, "mucus_quality_override": null, "cervix_position": null, "cervix_opening": null, "cervix_firmness": null, "symptoms": ["ovulation_pain", "breast_tension"], "intercourse": ["morning", "evening"], "disturbances": ["alcohol", "short_sleep", "late_measurement", "illness", "stress", "travel"], "chart_note": null, "mark_mucus": null, "mark_cervix": null}
         }
       },
       "rejected": [0, 1, 2, 3, 4]
@@ -301,7 +301,7 @@
       ],
       "after": {
         "days": {
-          "2026-11-18": {"bleeding": null, "mucus_sensation": null, "mucus_features": null, "mucus_atypical": true, "mucus_quality_override": "highly_fertile", "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": null, "mark_mucus": "P", "notes": null}
+          "2026-11-18": {"bleeding": null, "mucus_sensation": null, "mucus_features": null, "mucus_atypical": true, "mucus_quality_override": "highly_fertile", "cervix_position": null, "cervix_opening": null, "cervix_firmness": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": null, "mark_mucus": "P", "mark_cervix": null}
         },
         "temps": {
           "2026-11-18/1": {"value": 3645, "excluded": false, "mark": "4"}
@@ -310,15 +310,35 @@
       "rejected": [0, 1, 2, 3, 4, 5, 8]
     },
     {
+      "name": "cervix codes and mark are checked, day notes no longer exist",
+      "ops": [
+        {"entity": "day", "key": "2026-11-18", "set": {"cervix_position": "middle"}},
+        {"entity": "day", "key": "2026-11-18", "set": {"cervix_opening": "partly_open"}},
+        {"entity": "day", "key": "2026-11-18", "set": {"cervix_firmness": "hard"}},
+        {"entity": "day", "key": "2026-11-18", "set": {"mark_cervix": "4"}},
+        {"entity": "day", "key": "2026-11-18", "set": {"notes": "7:10"}},
+        {"entity": "day", "key": "2026-11-18", "set": {"cervix_position": "high", "cervix_opening": "open", "cervix_firmness": "soft", "mark_cervix": "P"}},
+        {"entity": "day", "key": "2026-11-19", "set": {"cervix_position": "medium", "cervix_opening": "closed", "cervix_firmness": "medium", "mark_cervix": "1"}},
+        {"entity": "day", "key": "2026-11-19", "set": {"cervix_position": "low", "cervix_firmness": "firm", "mark_cervix": null}}
+      ],
+      "after": {
+        "days": {
+          "2026-11-18": {"bleeding": null, "mucus_sensation": null, "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "cervix_position": "high", "cervix_opening": "open", "cervix_firmness": "soft", "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": null, "mark_mucus": null, "mark_cervix": "P"},
+          "2026-11-19": {"bleeding": null, "mucus_sensation": null, "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "cervix_position": "low", "cervix_opening": "closed", "cervix_firmness": "firm", "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": null, "mark_mucus": null, "mark_cervix": null}
+        }
+      },
+      "rejected": [0, 1, 2, 3, 4]
+    },
+    {
       "name": "op shape and keys are checked",
       "ops": [
-        {"entity": "day", "key": "2026-11-18", "set": {"notes": "a"}, "delete": true},
+        {"entity": "day", "key": "2026-11-18", "set": {"chart_note": "a"}, "delete": true},
         {"entity": "day", "key": "2026-11-18", "set": {}},
         {"entity": "day", "key": "2026-11-18", "set": {"cervix": "high"}},
         {"entity": "note", "key": "2026-11-18", "set": {"notes": "a"}},
         {"entity": "day", "key": "2026-11-18"},
         {"entity": "day", "key": "2026-11-18", "delete": false},
-        {"entity": "day", "key": "2026-11-18", "set": {"notes": "a"}, "device": "ios"},
+        {"entity": "day", "key": "2026-11-18", "set": {"chart_note": "a"}, "device": "ios"},
         {"entity": "temp", "key": "2026-11-18/3", "set": {"value": 3650}},
         {"entity": "temp", "key": "2026-11-18", "set": {"value": 3650}},
         {"entity": "cycle", "key": "not-a-uuid", "set": {"start_date": "2026-11-01"}},
@@ -327,11 +347,11 @@
         {"entity": "source", "key": "1", "delete": true},
         {"entity": "setting", "key": "stats_n", "delete": true},
         {"entity": "setting", "key": "language", "set": {"value": "pl"}},
-        {"entity": "day", "key": "2026-11-18", "set": {"notes": "ok"}}
+        {"entity": "day", "key": "2026-11-18", "set": {"chart_note": "ok"}}
       ],
       "after": {
         "days": {
-          "2026-11-18": {"bleeding": null, "mucus_sensation": null, "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": null, "mark_mucus": null, "notes": "ok"}
+          "2026-11-18": {"bleeding": null, "mucus_sensation": null, "mucus_features": null, "mucus_atypical": null, "mucus_quality_override": null, "cervix_position": null, "cervix_opening": null, "cervix_firmness": null, "symptoms": null, "intercourse": null, "disturbances": null, "chart_note": "ok", "mark_mucus": null, "mark_cervix": null}
         }
       },
       "rejected": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
@@ -393,12 +413,15 @@
         {"entity": "setting", "key": "default_intention", "set": {"value": "conceive"}},
         {"entity": "setting", "key": "default_intention", "set": {"value": null}},
         {"entity": "setting", "key": "default_intention", "set": {"value": "both"}},
-        {"entity": "setting", "key": "stats_n", "set": {"n": 6}}
+        {"entity": "setting", "key": "stats_n", "set": {"n": 6}},
+        {"entity": "setting", "key": "show_chart_notes", "set": {"value": false}},
+        {"entity": "setting", "key": "show_chart_notes", "set": {"value": null}},
+        {"entity": "setting", "key": "show_chart_notes", "set": {"value": 0}}
       ],
       "after": {
-        "settings": {"default_intention": null, "cycle_number_start": 5, "stats_n": 6}
+        "settings": {"default_intention": null, "cycle_number_start": 5, "stats_n": 6, "show_chart_notes": false}
       },
-      "rejected": [1, 2, 4, 7, 8]
+      "rejected": [1, 2, 4, 7, 8, 10, 11]
     }
   ]
 }

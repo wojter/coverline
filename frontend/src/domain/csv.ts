@@ -95,6 +95,9 @@ function buildColumns(
       title: label('csv.mucusQuality'),
       value: (r) => enumText(mucusQuality(r.day), label, 'mucus_quality'),
     },
+    { title: label('csv.cervixPosition'), value: (r) => enumText(r.day?.cervix_position, label, 'cervix_position') },
+    { title: label('csv.cervixOpening'), value: (r) => enumText(r.day?.cervix_opening, label, 'cervix_opening') },
+    { title: label('csv.cervixFirmness'), value: (r) => enumText(r.day?.cervix_firmness, label, 'cervix_firmness') },
     ...SYMPTOM.map((symptom) =>
       flagColumn(label(`codes.symptom.${symptom}`), (day) =>
         (day.symptoms ?? []).includes(symptom),
@@ -111,8 +114,8 @@ function buildColumns(
       ),
     ),
     { title: label('csv.mucusMark'), value: (r) => r.day?.mark_mucus ?? '' },
+    { title: label('csv.cervixMark'), value: (r) => r.day?.mark_cervix ?? '' },
     { title: label('csv.chartNote'), value: (r) => r.day?.chart_note ?? '' },
-    { title: label('csv.notes'), value: (r) => r.day?.notes ?? '' },
   ];
 }
 

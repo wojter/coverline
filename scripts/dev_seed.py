@@ -105,7 +105,8 @@ def day_entries(rng, d, ovulation, day_date, index):
         fields["chart_note"] = "późno"
         fields["disturbances"] = ["late_measurement"]
     if index == 0 and d == 3:
-        fields["notes"] = "7:10"
+        fields["chart_note"] = "pomiar 7:10"
+    fields.update(cervix_entries(d, peak + index % 2, index))
     fields = {k: v for k, v in fields.items() if v is not None}
     if "mucus_features" in fields:
         fields["mucus_features"] = ordered(fields["mucus_features"], MUCUS_FEATURES)
@@ -120,6 +121,23 @@ def day_entries(rng, d, ovulation, day_date, index):
         for source, offset in (("1", 0), ("2", 8)):
             temps.extend(temp_entries(rng, d, ovulation, day_date, source, offset, index))
     return fields, temps
+
+
+def cervix_entries(d, peak, index):
+    if index == EXCLUDED_CYCLE or d < 8:
+        return {}
+    if d < peak - 3 or d > peak + 3:
+        state = ("low", "closed", "firm")
+    elif d < peak - 1:
+        state = ("medium", "open", "medium")
+    elif d <= peak:
+        state = ("high", "open", "soft")
+    else:
+        state = ("medium", "closed", "medium") if d == peak + 1 else ("low", "closed", "firm")
+    fields = dict(zip(("cervix_position", "cervix_opening", "cervix_firmness"), state))
+    if peak <= d <= peak + 3:
+        fields["mark_cervix"] = "P" if d == peak else str(d - peak)
+    return fields
 
 
 def temp_entries(rng, d, ovulation, day_date, source, offset, index):

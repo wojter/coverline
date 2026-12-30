@@ -4,6 +4,9 @@ export const BLEEDING = ['bleeding', 'staining', 'spotting'] as const;
 export const SENSATION = ['dry', 'moist', 'wet'] as const;
 export const MUCUS_FEATURE = ['cloudy', 'sticky', 'clear', 'stretchy'] as const;
 export const MUCUS_QUALITY = ['none', 'less_fertile', 'highly_fertile'] as const;
+export const CERVIX_POSITION = ['low', 'medium', 'high'] as const;
+export const CERVIX_OPENING = ['closed', 'open'] as const;
+export const CERVIX_FIRMNESS = ['firm', 'medium', 'soft'] as const;
 export const SYMPTOM = ['ovulation_pain', 'breast_tension'] as const;
 export const DISTURBANCE = [
   'alcohol',
@@ -24,6 +27,9 @@ export type Bleeding = (typeof BLEEDING)[number];
 export type Sensation = (typeof SENSATION)[number];
 export type MucusFeature = (typeof MUCUS_FEATURE)[number];
 export type MucusQuality = (typeof MUCUS_QUALITY)[number];
+export type CervixPosition = (typeof CERVIX_POSITION)[number];
+export type CervixOpening = (typeof CERVIX_OPENING)[number];
+export type CervixFirmness = (typeof CERVIX_FIRMNESS)[number];
 export type Symptom = (typeof SYMPTOM)[number];
 export type Disturbance = (typeof DISTURBANCE)[number];
 export type Intercourse = (typeof INTERCOURSE)[number];
@@ -66,12 +72,15 @@ export interface DayRow {
   mucus_features: MucusFeature[] | null;
   mucus_atypical: boolean | null;
   mucus_quality_override: MucusQuality | null;
+  cervix_position: CervixPosition | null;
+  cervix_opening: CervixOpening | null;
+  cervix_firmness: CervixFirmness | null;
   symptoms: Symptom[] | null;
   intercourse: Intercourse[] | null;
   disturbances: Disturbance[] | null;
   chart_note: string | null;
   mark_mucus: MucusMark | null;
-  notes: string | null;
+  mark_cervix: MucusMark | null;
 }
 
 export interface TempRow {
@@ -84,6 +93,7 @@ export interface Settings {
   default_intention: Intention | null;
   cycle_number_start: number;
   stats_n: number;
+  show_chart_notes: boolean;
 }
 
 export interface Dataset {
@@ -118,12 +128,15 @@ export function emptyDayRow(): DayRow {
     mucus_features: null,
     mucus_atypical: null,
     mucus_quality_override: null,
+    cervix_position: null,
+    cervix_opening: null,
+    cervix_firmness: null,
     symptoms: null,
     intercourse: null,
     disturbances: null,
     chart_note: null,
     mark_mucus: null,
-    notes: null,
+    mark_cervix: null,
   };
 }
 
@@ -137,6 +150,6 @@ export function seedDataset(): Dataset {
     cycles: {},
     days: {},
     temps: {},
-    settings: { default_intention: null, cycle_number_start: 1, stats_n: 12 },
+    settings: { default_intention: null, cycle_number_start: 1, stats_n: 12, show_chart_notes: true },
   };
 }

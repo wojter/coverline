@@ -1,7 +1,5 @@
 import { seedDataset } from '../../frontend/src/domain/types';
 
-export const SCHEMA_VERSION = 1;
-
 export interface SqlAdapter {
   exec(query: string, ...bindings: unknown[]): Record<string, unknown>[];
   transactionSync<T>(fn: () => T): T;
@@ -82,6 +80,42 @@ const SCHEMA_V1: readonly string[] = [
   ) STRICT`,
 ];
 
+const V1_SETTINGS = ['default_intention', 'cycle_number_start', 'stats_n'] as const;
+
+const DAYS_V1_KEPT = [
+  'date',
+  'bleeding',
+  'mucus_sensation',
+  'mucus_features',
+  'mucus_atypical',
+  'mucus_quality_override',
+  'symptoms',
+  'intercourse',
+  'disturbances',
+  'chart_note',
+  'mark_mucus',
+].join(', ');
+
+const DAYS_V2 = `CREATE TABLE days (
+    date                   TEXT PRIMARY KEY CHECK (date(date) IS date),
+    bleeding               TEXT CHECK (bleeding IN ('bleeding', 'staining', 'spotting')),
+    mucus_sensation        TEXT CHECK (mucus_sensation IN ('dry', 'moist', 'wet')),
+    mucus_features         TEXT CHECK (json_valid(mucus_features)),
+    mucus_atypical         INTEGER CHECK (mucus_atypical IN (0, 1)),
+    mucus_quality_override TEXT
+      CHECK (mucus_quality_override IN ('none', 'less_fertile', 'highly_fertile')),
+    cervix_position        TEXT CHECK (cervix_position IN ('low', 'medium', 'high')),
+    cervix_opening         TEXT CHECK (cervix_opening IN ('closed', 'open')),
+    cervix_firmness        TEXT CHECK (cervix_firmness IN ('firm', 'medium', 'soft')),
+    symptoms               TEXT CHECK (json_valid(symptoms)),
+    intercourse            TEXT CHECK (json_valid(intercourse)),
+    disturbances           TEXT CHECK (json_valid(disturbances)),
+    chart_note             TEXT CHECK (length(chart_note) <= 40),
+    mark_mucus             TEXT CHECK (mark_mucus IN ('P', '1', '2', '3')),
+    mark_cervix            TEXT CHECK (mark_cervix IN ('P', '1', '2', '3')),
+    updated_at             TEXT NOT NULL
+  ) STRICT`;
+
 export function randomVersion(): string {
   const bytes = new Uint8Array(6);
   crypto.getRandomValues(bytes);
@@ -92,16 +126,38 @@ export function utcNow(): string {
   return new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 }
 
-export function migrate(sql: SqlAdapter): void {
-  const hasMeta = sql.exec(
-    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meta'",
-  );
-  if (hasMeta.length > 0) {
-    const row = sql.exec("SELECT value FROM meta WHERE key = 'schema_version'")[0];
-    const version = row ? Number(row.value) : 0;
-    if (version === SCHEMA_VERSION) return;
+// Numbered steps (D27): STEPS[n] brings schema n + 1 up to n + 2. Each runs in its own transaction.
+const STEPS: ReadonlyArray<(sql: SqlAdapter) => void> = [
+  (sql) => {
+    sql.exec(DAYS_V2.replace('CREATE TABLE days', 'CREATE TABLE days_v2'));
+    sql.exec(`INSERT INTO days_v2 (${DAYS_V1_KEPT}, updated_at) SELECT ${DAYS_V1_KEPT}, updated_at FROM days`);
+    sql.exec('DROP TABLE days');
+    sql.exec('ALTER TABLE days_v2 RENAME TO days');
+    sql.exec("INSERT OR IGNORE INTO settings (key, value) VALUES ('show_chart_notes', 'true')");
+  },
+];
+
+export const SCHEMA_VERSION = STEPS.length + 1;
+
+export function migrate(sql: SqlAdapter, target = SCHEMA_VERSION): void {
+  const hasMeta = sql.exec("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meta'");
+  if (hasMeta.length === 0) createV1(sql);
+  const row = sql.exec("SELECT value FROM meta WHERE key = 'schema_version'")[0];
+  let version = row ? Number(row.value) : 0;
+  if (!Number.isInteger(version) || version < 1 || version > SCHEMA_VERSION) {
     throw new Error(`unknown schema version ${version}`);
   }
+  while (version < target) {
+    const next = version + 1;
+    sql.transactionSync(() => {
+      STEPS[version - 1](sql);
+      sql.exec("UPDATE meta SET value = ? WHERE key = 'schema_version'", String(next));
+    });
+    version = next;
+  }
+}
+
+function createV1(sql: SqlAdapter): void {
   const seed = seedDataset();
   const now = utcNow();
   sql.transactionSync(() => {
@@ -121,13 +177,10 @@ export function migrate(sql: SqlAdapter): void {
         now,
       );
     }
-    for (const [key, value] of Object.entries(seed.settings)) {
-      sql.exec('INSERT INTO settings (key, value) VALUES (?, ?)', key, JSON.stringify(value));
+    for (const key of V1_SETTINGS) {
+      sql.exec('INSERT INTO settings (key, value) VALUES (?, ?)', key, JSON.stringify(seed.settings[key]));
     }
     sql.exec("INSERT INTO meta (key, value) VALUES ('data_version', ?)", randomVersion());
-    sql.exec(
-      "INSERT INTO meta (key, value) VALUES ('schema_version', ?)",
-      String(SCHEMA_VERSION),
-    );
+    sql.exec("INSERT INTO meta (key, value) VALUES ('schema_version', '1')");
   });
 }

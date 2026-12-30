@@ -93,6 +93,71 @@ describe('schema', () => {
     }).toEqual(fixtures.seed);
   });
 
+  it('migrates a schema 1 database to 2 and keeps every other value (D27)', () => {
+    const { adapter } = makeNodeSql();
+    migrate(adapter, 1);
+    const now = '2026-11-18T12:00:00Z';
+    adapter.exec(
+      `INSERT INTO days (date, bleeding, mucus_features, mucus_atypical, chart_note, mark_mucus, notes, updated_at)
+       VALUES ('2026-11-18', 'spotting', '["clear"]', 1, 'ból gardła', 'P', '7:10', ?)`,
+      now,
+    );
+    adapter.exec("INSERT INTO cycles (id, start_date, notes, updated_at) VALUES (?, '2026-11-01', 'card', ?)", UUID, now);
+    adapter.exec("INSERT INTO history (entity, key, snapshot, device, changed_at) VALUES ('day', '2026-11-18', '{\"notes\":\"old\"}', 'ios', ?)", now);
+    adapter.exec("UPDATE settings SET value = '6' WHERE key = 'stats_n'");
+
+    migrate(adapter);
+    migrate(adapter);
+
+    expect(adapter.exec("SELECT value FROM meta WHERE key = 'schema_version'")[0].value).toBe('2');
+    const data = new Store(adapter).readDataset();
+    expect(data.days['2026-11-18']).toEqual({
+      bleeding: 'spotting',
+      mucus_sensation: null,
+      mucus_features: ['clear'],
+      mucus_atypical: true,
+      mucus_quality_override: null,
+      cervix_position: null,
+      cervix_opening: null,
+      cervix_firmness: null,
+      symptoms: null,
+      intercourse: null,
+      disturbances: null,
+      chart_note: 'ból gardła',
+      mark_mucus: 'P',
+      mark_cervix: null,
+    });
+    expect(data.cycles[UUID].notes).toBe('card');
+    expect(data.settings).toEqual({ ...fixtures.seed.settings, stats_n: 6 });
+    expect(adapter.exec('SELECT snapshot FROM history')[0].snapshot).toBe('{"notes":"old"}');
+    expect(() =>
+      adapter.exec("INSERT INTO days (date, chart_note, updated_at) VALUES ('2026-11-19', ?, ?)", 'x'.repeat(40), now),
+    ).not.toThrow();
+  });
+
+  it('imports a schema 1 export and drops day notes (D27)', async () => {
+    const dst = makeClient({ ...DEV_ENV, IMPORT_SECRET: 'top-secret' });
+    const snapshot = {
+      version: 'abc123abc123',
+      sources: fixtures.seed.sources,
+      cycles: {},
+      days: { '2026-11-18': { bleeding: 'bleeding', chart_note: null, mark_mucus: null, notes: '7:10' } },
+      temps: {},
+      settings: { default_intention: null, cycle_number_start: 1, stats_n: 12 },
+      history: [],
+    };
+    const res = await dst.req('/api/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Import-Secret': 'top-secret' },
+      body: JSON.stringify(snapshot),
+    });
+    expect(res.status).toBe(200);
+    const data = dst.store.readDataset();
+    expect(data.days['2026-11-18'].bleeding).toBe('bleeding');
+    expect(data.days['2026-11-18']).not.toHaveProperty('notes');
+    expect(data.settings.show_chart_notes).toBe(true);
+  });
+
   it('rejects unknown schema version', () => {
     const { adapter } = makeNodeSql();
     migrate(adapter);
@@ -123,7 +188,7 @@ describe('schema', () => {
     expect(() =>
       adapter.exec(
         "INSERT INTO days (date, chart_note, updated_at) VALUES ('2026-11-18', ?, ?)",
-        'x'.repeat(31),
+        'x'.repeat(41),
         now,
       ),
     ).toThrow();
@@ -160,11 +225,11 @@ describe('sync parity with fixtures/ops.cases.json', () => {
     const { req, postSync } = makeClient();
     const initial = ((await (await req('/api/data')).json()) as { version: string }).version;
 
-    const bad = await postSync([{ entity: 'day', key: '2026-13-01', set: { notes: 'x' } }]);
+    const bad = await postSync([{ entity: 'day', key: '2026-13-01', set: { chart_note: 'x' } }]);
     expect(bad.version).toBe(initial);
     expect(bad.rejected.map((r) => r.index)).toEqual([0]);
 
-    const good = await postSync([{ entity: 'day', key: '2026-11-18', set: { notes: 'x' } }]);
+    const good = await postSync([{ entity: 'day', key: '2026-11-18', set: { chart_note: 'x' } }]);
     expect(good.version).not.toBe(initial);
     expect(good.rejected).toEqual([]);
   });
@@ -172,7 +237,7 @@ describe('sync parity with fixtures/ops.cases.json', () => {
   it('records history snapshots in wire format for updates, deletes, and settings', async () => {
     const { req, postSync } = makeClient();
     await postSync([{ entity: 'day', key: '2026-11-18', set: { mucus_features: ['clear'] } }]);
-    await postSync([{ entity: 'day', key: '2026-11-18', set: { notes: 'a' } }]);
+    await postSync([{ entity: 'day', key: '2026-11-18', set: { chart_note: 'a' } }]);
     await postSync([{ entity: 'day', key: '2026-11-18', delete: true }]);
     await postSync([{ entity: 'day', key: '2026-11-18', delete: true }]);
     await postSync([{ entity: 'setting', key: 'stats_n', set: { value: 6 } }]);
@@ -200,7 +265,7 @@ describe('sync parity with fixtures/ops.cases.json', () => {
     expect(unchanged.status).toBe(304);
     expect(await unchanged.text()).toBe('');
 
-    await postSync([{ entity: 'day', key: '2026-11-18', set: { notes: 'a' } }]);
+    await postSync([{ entity: 'day', key: '2026-11-18', set: { chart_note: 'a' } }]);
     const changed = await req('/api/data', { headers: { 'If-None-Match': etag } });
     expect(changed.status).toBe(200);
     expect(changed.headers.get('etag')).not.toBe(etag);
@@ -260,7 +325,7 @@ describe('auth', () => {
   it('protects every data route, so a request without a token reads or writes nothing', async () => {
     const { req, store } = makeClient(CF_ENV, pubKey);
     const before = store.dataVersion();
-    const sync = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ops: [{ entity: 'day', key: '2026-11-18', set: { notes: 'x' } }] }) };
+    const sync = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ops: [{ entity: 'day', key: '2026-11-18', set: { chart_note: 'x' } }] }) };
     for (const [path, init] of [['/api/data', {}], ['/api/export.json', {}], ['/api/sync', sync]] as const) {
       expect((await req(path, init)).status, path).toBe(401);
     }
@@ -352,10 +417,10 @@ describe('http, health, export, and import', () => {
     await src.postSync([
       { entity: 'source', key: '1', set: { name: 'Oral' } },
       { entity: 'cycle', key: UUID, set: { start_date: '2026-11-01', intention: 'avoid' } },
-      { entity: 'day', key: '2026-11-01', set: { bleeding: 'bleeding', notes: 'first' } },
+      { entity: 'day', key: '2026-11-01', set: { bleeding: 'bleeding', chart_note: 'first' } },
       { entity: 'temp', key: '2026-11-01/1', set: { value: 3655 } },
     ]);
-    await src.postSync([{ entity: 'day', key: '2026-11-01', set: { notes: 'second' } }]);
+    await src.postSync([{ entity: 'day', key: '2026-11-01', set: { chart_note: 'second' } }]);
 
     const exportRes = await src.req('/api/export.json');
     expect(exportRes.status).toBe(200);

@@ -56,12 +56,15 @@
     "mucusFeatures": "Mucus appearance",
     "atypical": "Atypical discharge",
     "mucusQuality": "Mucus quality",
+    "cervixPosition": "Cervix position",
+    "cervixOpening": "Cervix opening",
+    "cervixFirmness": "Cervix firmness",
     "symptoms": "Additional symptoms",
     "intercourse": "Intercourse",
     "chartNote": "Chart comment",
     "markMucus": "Mucus mark",
+    "markCervix": "Cervix mark",
     "markTemp": "Temperature mark",
-    "notes": "Notes",
     "cycleStart": "Cycle start",
     "cycleEnd": "Cycle end",
     "excludeFromStats": "Exclude from stats",
@@ -83,6 +86,8 @@
     "shortestMinus20": "Shortest cycle minus 20",
     "mucusPeak": "Mucus peak day",
     "mucusPeakPlus3": "Mucus peak +3",
+    "cervixPeak": "Cervix peak day",
+    "cervixPeakPlus3": "Cervix peak +3",
     "thirdHighDay": "Third high day",
     "lutealLength": "Luteal phase length",
     "fromCycles": "from {count} cycles",
@@ -116,6 +121,25 @@
       "none": "No mucus",
       "less_fertile": "Less fertile",
       "highly_fertile": "Highly fertile"
+    },
+    "cervix_position": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    },
+    "cervix_opening": {
+      "closed": "Closed",
+      "open": "Open"
+    },
+    "cervix_firmness": {
+      "firm": "Firm",
+      "medium": "Medium",
+      "soft": "Soft"
+    },
+    "cervixFirmnessSymbol": {
+      "firm": "F",
+      "medium": "M",
+      "soft": "S"
     },
     "symptom": {
       "ovulation_pain": "Ovulation pain",
@@ -177,6 +201,9 @@
     "bleeding": "Bleeding",
     "mucusPeak": "Mucus peak",
     "atypical": "Atypical discharge",
+    "cervixPeak": "Cervix peak",
+    "cervixPositionOpening": "Position, opening",
+    "cervixFirmness": "Firmness",
     "symptoms": "Additional symptoms",
     "fertileDays": "Fertile days",
     "intercourse": "Intercourse",
@@ -207,7 +234,8 @@
     "coverlineSource": "Source for the coverline",
     "track": {
       "title": "Track",
-      "mucus": "Mucus"
+      "mucus": "Mucus",
+      "cervix": "Cervix"
     },
     "confirm": "Confirm",
     "editCycle": "Edit cycle",
@@ -216,6 +244,8 @@
     "print": "Print",
     "legend": "Legend",
     "legendFertile": "Fertile days: hatched band",
+    "legendCervix": "Cervix: circle height = position (low, medium, high); filled = closed, hollow = open; dashed = position not recorded; dot = opening not recorded",
+    "legendFirmness": "Firmness: F firm, M medium, S soft",
     "definitions": "Mucus definitions",
     "lastUpdated": "Updated {date}",
     "noCycles": "No cycles yet. Add a cycle start in the calendar."
@@ -274,6 +304,11 @@
       "statsN": "Number of cycles for shortest / longest",
       "statsNHint": "Use this many recent completed cycles before the viewed cycle. Cycles excluded from stats are skipped."
     },
+    "chart": {
+      "title": "Chart",
+      "showNotes": "Show day comments",
+      "showNotesHint": "Off hides the comments on the chart and in print. They stay saved and editable in the entry."
+    },
     "data": {
       "title": "Data",
       "csv": "Download CSV",
@@ -296,9 +331,12 @@
     "sensation": "Sensation",
     "atypical": "Atypical discharge",
     "mucusQuality": "Mucus quality",
+    "cervixPosition": "Cervix position",
+    "cervixOpening": "Cervix opening",
+    "cervixFirmness": "Cervix firmness",
     "mucusMark": "Mucus mark",
-    "chartNote": "Chart comment",
-    "notes": "Notes"
+    "cervixMark": "Cervix mark",
+    "chartNote": "Chart comment"
   },
   "common": {
     "close": "Close",
@@ -332,6 +370,7 @@
       "temperature": "Temperature",
       "bleeding": "Bleeding",
       "mucus": "Mucus",
+      "cervix": "Cervix",
       "symptoms": "Symptoms",
       "qualityEmpty": "not recorded",
       "auto": "auto",
@@ -340,7 +379,7 @@
       "mucusInfo": "Mucus definitions",
       "marks": "Marks",
       "noReadingForMark": "Enter a reading first",
-      "commentAndNotes": "Comment and notes",
+      "comment": "Comment",
       "counter": "{count} / {max}"
     }
   },
@@ -367,6 +406,7 @@
     "legend": "Legend",
     "legendStart": "Cycle day 1",
     "legendPeak": "Mucus peak",
+    "legendCervixPeak": "Cervix peak",
     "legendHighlyFertile": "Highly fertile mucus",
     "legendLessFertile": "Less fertile mucus",
     "legendFertile": "Fertile days",

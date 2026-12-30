@@ -86,6 +86,7 @@ function DayCell({ date, inMonth, now, marking, onTap }: { date: string; inMonth
   const fill = domain ? `${domain} text-ink` : 'bg-base-100';
   const start = isCycleStart(date);
   const peak = markOf(data.value, 'mucus', date) === 'P';
+  const cervixPeak = markOf(data.value, 'cervix', date) === 'P';
   const fertile = hit ? isFertileDay(hit.cycle, date) : false;
   const readings = SOURCE_IDS.filter((s) => data.value.temps[tempKey(date, s)]);
   const outside = !hit;
@@ -97,7 +98,7 @@ function DayCell({ date, inMonth, now, marking, onTap }: { date: string; inMonth
       </span>
       <span class="flex flex-wrap items-center justify-center gap-0.5">
         {start && <span class="badge badge-xs bg-cycle-start border-0 text-white">1</span>}
-        {peak && <span class="badge badge-xs bg-base-content border-0 text-base-100">P</span>}
+        {(peak || cervixPeak) && <span class={`badge badge-xs ${peak ? 'bg-base-content border-0 text-base-100' : 'badge-outline border-base-content'} ${peak && cervixPeak ? 'ring-1 ring-base-content ring-offset-1 ring-offset-base-100' : ''}`}>P</span>}
         {readings.map((s) => (
           <SourceMarker key={s} marker={data.value.sources[s].marker} color={data.value.sources[s].color} size={9} hollow={data.value.temps[tempKey(date, s)]?.excluded} />
         ))}
@@ -127,6 +128,7 @@ function Legend() {
     <Card title={t('calendar.legend')} class="text-sm">
       <p class="flex items-center gap-2"><span class="badge badge-xs bg-cycle-start border-0" />{t('calendar.legendStart')}</p>
       <p class="flex items-center gap-2"><span class="badge badge-xs bg-base-content border-0" />{t('calendar.legendPeak')}</p>
+      <p class="flex items-center gap-2"><span class="badge badge-xs badge-outline border-base-content" />{t('calendar.legendCervixPeak')}</p>
       <p class="flex items-center gap-2"><span class="h-3 w-6 rounded bg-mucus-hf" />{t('calendar.legendHighlyFertile')}</p>
       <p class="flex items-center gap-2"><span class="h-3 w-6 rounded bg-mucus-lf" />{t('calendar.legendLessFertile')}</p>
       <p class="flex items-center gap-2"><span class="h-1.5 w-6 bg-fertile-bar" />{t('calendar.legendFertile')}</p>

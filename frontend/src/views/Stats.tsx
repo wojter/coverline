@@ -37,6 +37,7 @@ export default function Stats() {
               {cycle.excluded && <span class="badge badge-outline badge-sm self-start">{t('stats.excluded')}</span>}
               <span class="opacity-80">{t('computed.lastMenstruation')}: {summary.lastMenstruationDay ? formatDate(summary.lastMenstruationDay, 'short') : '–'}</span>
               <span class="opacity-80">{t('computed.mucusPeak')}: {summary.mucusPeakCycleDay ?? '–'}</span>
+              <span class="opacity-80">{t('computed.cervixPeak')}: {summary.cervixPeakCycleDay ?? '–'}</span>
               <span class="opacity-80">{t('field.fertileDays')}: {cycle.row.fertile_start && cycle.row.fertile_end ? `${formatDate(cycle.row.fertile_start, 'short')} – ${formatDate(cycle.row.fertile_end, 'short')}` : '–'}</span>
               {SOURCE_IDS.map((s) => (
                 <span key={s} class="opacity-80">{sourceName(s)}: {t('computed.thirdHighDay')} {summary.thirdHighDay[s] ? formatDate(summary.thirdHighDay[s] as string, 'short') : '–'} · {t('computed.lutealLength')} {summary.lutealLength[s] ?? '–'}</span>
@@ -53,6 +54,7 @@ export default function Stats() {
                 <th rowSpan={2}>{t('computed.cycleLength')}</th>
                 <th rowSpan={2}>{t('computed.lastMenstruation')}</th>
                 <th rowSpan={2}>{t('computed.mucusPeak')}</th>
+                <th rowSpan={2}>{t('computed.cervixPeak')}</th>
                 <th rowSpan={2}>{t('field.fertileDays')}</th>
                 {SOURCE_IDS.map((s) => (
                   <th key={`s-${s}`} colSpan={2} class="border-l border-base-300">
@@ -78,6 +80,7 @@ export default function Stats() {
                   <td class="tabular-nums">{summary.length}</td>
                   <td class="tabular-nums">{summary.lastMenstruationDay ? formatDate(summary.lastMenstruationDay, 'short') : '–'}</td>
                   <td class="tabular-nums">{summary.mucusPeakCycleDay ?? '–'}</td>
+                  <td class="tabular-nums">{summary.cervixPeakCycleDay ?? '–'}</td>
                   <td class="whitespace-nowrap tabular-nums">{cycle.row.fertile_start && cycle.row.fertile_end ? `${formatDate(cycle.row.fertile_start, 'short')} – ${formatDate(cycle.row.fertile_end, 'short')}` : '–'}</td>
                   {SOURCE_IDS.map((s) => [
                     <td key={`t-${s}`} class="border-l border-base-300 tabular-nums">{summary.thirdHighDay[s] ? formatDate(summary.thirdHighDay[s] as string, 'short') : '–'}</td>,

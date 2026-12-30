@@ -1,5 +1,5 @@
 import { get, set, setMany } from 'idb-keyval';
-import type { Dataset, Op } from '../domain/types';
+import { emptyDayRow, type Dataset, type DayRow, type Op } from '../domain/types';
 import type { Lang } from '../i18n';
 
 export type Theme = 'system' | 'light' | 'dark';
@@ -10,6 +10,7 @@ export interface Meta {
   language?: Lang;
   theme?: Theme;
   persisted?: boolean;
+  schema?: number;
 }
 
 export interface FailedOp {
@@ -31,7 +32,49 @@ export async function loadStored(): Promise<Stored> {
     get<FailedOp[]>('failed'),
     get<Meta>('meta'),
   ]);
-  return { data, outbox: outbox ?? [], failed: failed ?? [], meta: meta ?? {} };
+  const stored = { data, outbox: outbox ?? [], failed: failed ?? [], meta: meta ?? {} };
+  const current = migrateStored(stored);
+  if (current !== stored) {
+    await setMany([
+      ['data', current.data],
+      ['outbox', current.outbox],
+      ['failed', current.failed],
+      ['meta', current.meta],
+    ]);
+  }
+  return current;
+}
+
+export const DATA_SCHEMA = 2;
+
+// Brings keys stored by an older app version up to DATA_SCHEMA, offline (architecture 6, D27).
+export function migrateStored(stored: Stored): Stored {
+  if ((stored.meta.schema ?? 1) >= DATA_SCHEMA) return stored;
+  return {
+    data: stored.data && {
+      ...stored.data,
+      days: Object.fromEntries(Object.entries(stored.data.days).map(([date, row]) => [date, dayV2(row)])),
+      settings: { ...stored.data.settings, show_chart_notes: stored.data.settings.show_chart_notes ?? true },
+    },
+    outbox: withoutDayNotes(stored.outbox),
+    failed: stored.failed.flatMap((entry) => withoutDayNotes([entry.op]).map((op) => ({ ...entry, op }))),
+    meta: { ...stored.meta, schema: DATA_SCHEMA },
+  };
+}
+
+function dayV2(row: DayRow): DayRow {
+  const day: Record<string, unknown> = { ...emptyDayRow(), ...row };
+  delete day.notes;
+  return day as unknown as DayRow;
+}
+
+function withoutDayNotes(ops: Op[]): Op[] {
+  return ops.flatMap((op) => {
+    if (op.entity !== 'day' || !('set' in op) || !('notes' in op.set)) return [op];
+    const set = { ...op.set };
+    delete set.notes;
+    return Object.keys(set).length > 0 ? [{ ...op, set }] : [];
+  });
 }
 
 export function saveQueues(data: Dataset, outbox: Op[]): Promise<void> {

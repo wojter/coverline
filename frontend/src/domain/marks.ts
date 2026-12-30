@@ -2,8 +2,12 @@ import { daysBetween } from './dates';
 import { type Cycle, cycleAt, recordedDatesIn } from './cycles';
 import { MUCUS_MARK, type Dataset, type Op, type SourceId, TEMP_MARK } from './types';
 
-export type Track = 'mucus' | SourceId;
-export const TRACKS: readonly Track[] = ['mucus', '1', '2'];
+export type Track = 'mucus' | 'cervix' | SourceId;
+export const TRACKS: readonly Track[] = ['mucus', 'cervix', '1', '2'];
+
+export function isSourceTrack(track: Track): track is SourceId {
+  return track === '1' || track === '2';
+}
 
 export interface MarkWarning {
   track: Track;
@@ -15,12 +19,14 @@ export function tempKey(date: string, source: SourceId): string {
   return `${date}/${source}`;
 }
 
-function markOrder(track: Track): readonly string[] {
-  return track === 'mucus' ? MUCUS_MARK : TEMP_MARK;
+// The values of a track, in counting order.
+export function trackMarks(track: Track): readonly string[] {
+  return isSourceTrack(track) ? TEMP_MARK : MUCUS_MARK;
 }
 
 export function markOf(data: Dataset, track: Track, date: string): string | null {
   if (track === 'mucus') return data.days[date]?.mark_mucus ?? null;
+  if (track === 'cervix') return data.days[date]?.mark_cervix ?? null;
   return data.temps[tempKey(date, track)]?.mark ?? null;
 }
 
@@ -29,9 +35,8 @@ function markedDates(data: Dataset, cycle: Cycle, track: Track, value: string): 
 }
 
 function setMarkOp(track: Track, date: string, value: string | null): Op {
-  if (track === 'mucus') {
-    return { entity: 'day', key: date, set: { mark_mucus: value } };
-  }
+  if (track === 'mucus') return { entity: 'day', key: date, set: { mark_mucus: value } };
+  if (track === 'cervix') return { entity: 'day', key: date, set: { mark_cervix: value } };
   return { entity: 'temp', key: tempKey(date, track), set: { mark: value } };
 }
 
@@ -42,7 +47,7 @@ export function assignMarkOps(
   date: string,
   value: string,
 ): Op[] | { error: 'no-reading' } {
-  if (track !== 'mucus') {
+  if (isSourceTrack(track)) {
     const reading = data.temps[tempKey(date, track)];
     if (!reading || reading.excluded) return { error: 'no-reading' };
   }
@@ -72,7 +77,7 @@ export function markWarnings(data: Dataset, cycle: Cycle): MarkWarning[] {
     const marked = recordedDatesIn(data, cycle)
       .map((date) => markOf(data, track, date))
       .filter((value): value is string => value !== null);
-    const order = markOrder(track);
+    const order = trackMarks(track);
     for (const value of new Set(marked)) {
       if (marked.filter((m) => m === value).length > 1) {
         warnings.push({ track, kind: 'duplicate', value });
@@ -88,6 +93,10 @@ export function markWarnings(data: Dataset, cycle: Cycle): MarkWarning[] {
 
 export function mucusPeak(data: Dataset, cycle: Cycle): string | null {
   return markedDates(data, cycle, 'mucus', 'P')[0] ?? null;
+}
+
+export function cervixPeak(data: Dataset, cycle: Cycle): string | null {
+  return markedDates(data, cycle, 'cervix', 'P')[0] ?? null;
 }
 
 export function thirdHighDay(data: Dataset, cycle: Cycle, source: SourceId): string | null {

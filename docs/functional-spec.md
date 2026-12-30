@@ -25,7 +25,8 @@
 | Coverline | Linia pokrywająca | Manual, per source. |
 | Third high day | Trzeci dzień temperatury powyżej linii pokrywającej | The day marked `3` on a source's track. |
 | Mucus peak | Szczyt objawu śluzu | The day marked `P` on the mucus track. |
-| Count marks | Oznaczenia | Manual per-day marks on 3 separate tracks: mucus (P, 1, 2, 3), source 1 and source 2 (1, 2, 3, 4). |
+| Cervix peak | Szczyt objawu szyjki macicy | The day marked `P` on the cervix track. |
+| Count marks | Oznaczenia | Manual per-day marks on 4 separate tracks: mucus (P, 1, 2, 3), cervix (P, 1, 2, 3), source 1 and source 2 (1, 2, 3, 4). |
 | Fertile days | Dni płodne | Manual range `fertile_start` to `fertile_end`. |
 
 ## 2. Data
@@ -43,15 +44,18 @@
 | `mucus_features` | Mucus appearance / Wygląd śluzu | multi: `mucus_feature` | Rozciągliwy, Przejrzysty, Lepki gęsty, Mętny |
 | `mucus_atypical` | Atypical discharge / Śluz/wydzielina nietypowa | bool | Śluz/wydzielina nietypowa |
 | `mucus_quality` | Mucus quality / Jakość śluzu | `mucus_quality`. Derived, overridable (see 4.2). | – |
+| `cervix_position` | Cervix position / Położenie szyjki | `cervix_position` | Szyjka macicy |
+| `cervix_opening` | Cervix opening / Rozwarcie szyjki | `cervix_opening` | Szyjka macicy |
+| `cervix_firmness` | Cervix firmness / Twardość szyjki | `cervix_firmness` | Szyjka macicy |
 | `symptoms` | Additional symptoms / Objawy dodatkowe | multi: `symptom` | Ból owulacyjny, Napięcie w piersiach |
 | `intercourse` | Intercourse / Współżycie | multi: `intercourse` | Współżycie: rano / wieczór |
-| `chart_note` | Chart comment / Komentarz na karcie | text, max 30 characters (e.g. "ból gardła"). Shown on the chart (see F3). | – |
+| `chart_note` | Chart comment / Komentarz na karcie | text, max 40 characters (e.g. "ból gardła", "pomiar 7:30"). Shown on the chart unless turned off in F6 (see F3). | – |
 | `mark_mucus` | Mucus mark / Oznaczenie śluzu | `P`, `1`, `2`, `3` | Szczyt śluzu |
+| `mark_cervix` | Cervix mark / Oznaczenie szyjki | `P`, `1`, `2`, `3` | Szczyt objawu szyjki |
 | `mark_temp[s]` | Temperature mark / Oznaczenie temperatury | `1`, `2`, `3`, `4`, per source (`4` for rule exceptions) | – |
-| `notes` | Notes / Notatki | text, not shown on the chart. The measurement time goes here if the user wants it. | Godzina pomiaru temperatury |
 
 Rules:
-- No dedicated measurement-time field. The user writes the time in `notes`.
+- No dedicated measurement-time field and no day notes. The user writes the time in `chart_note` if wanted.
 - Valid temperature range is set per source, with defaults by site:
   - `oral`, `vaginal`, `rectal`: 35.50–38.00 °C
   - `finger`, `wrist`, `other`: 33.00–38.00 °C (skin readings run lower)
@@ -89,6 +93,8 @@ Rules:
 | Shortest − 21 / − 20 | Shortest cycle minus 21/20 / Najkrótszy cykl minus 21/20 | Informational. Both values shown. Based on the same cycles as shortest / longest. |
 | `mucus_peak` | Mucus peak day / Dzień szczytu objawu śluzu | The day with `mark_mucus = P`. |
 | Mucus peak +3 | Mucus peak +3 / Szczyt śluzu +3 | `mucus_peak + 3 days` |
+| `cervix_peak` | Cervix peak day / Dzień szczytu objawu szyjki macicy | The day with `mark_cervix = P`. |
+| Cervix peak +3 | Cervix peak +3 / Szczyt szyjki +3 | `cervix_peak + 3 days` |
 | `third_high_day[s]` | Third high day / Trzeci dzień temperatury powyżej linii pokrywającej | The day with `mark_temp[s] = 3`. |
 | Luteal length `[s]` | Luteal phase length / Długość fazy lutealnej | Per source: from the day with `mark_temp[s] = 1` to the last cycle day, inclusive. Completed cycles only. |
 | Previous cycle rise | Rise in previous cycle / Wzrost w poprzednim cyklu | true if the previous cycle has a `third_high_day` for either source. |
@@ -111,6 +117,14 @@ Rules:
 | `mucus_quality` | `none` | No mucus | Brak śluzu |
 | | `less_fertile` | Less fertile | Mniej płodny |
 | | `highly_fertile` | Highly fertile | Wysoce płodny |
+| `cervix_position` | `low` | Low | Nisko |
+| | `medium` | Medium | Średnio |
+| | `high` | High | Wysoko |
+| `cervix_opening` | `closed` | Closed | Zamknięta |
+| | `open` | Open | Otwarta |
+| `cervix_firmness` | `firm` | Firm | Twarda |
+| | `medium` | Medium | Średnia |
+| | `soft` | Soft | Miękka |
 | `symptom` | `ovulation_pain` | Ovulation pain | Ból owulacyjny |
 | | `breast_tension` | Breast tension | Napięcie w piersiach |
 | `disturbance` | `alcohol` | Alcohol | Alkohol |
@@ -158,6 +172,7 @@ Rules:
 - Quick form with the most-used fields:
   - both temperatures
   - sensation and mucus appearance
+  - cervix position, opening and firmness
   - bleeding
   - disturbances
   - cycle day 1 (see 2.5)
@@ -174,8 +189,8 @@ Rules:
 - Chip buttons, no dropdowns.
 - `mucus_quality` shows its derived value and can be overridden. Overrides are visually marked and can be reset.
 - An info icon opens the mucus definitions (see 4.3).
-- `chart_note` is a single-line input with a character counter (max 30).
-- Count marks: chips for `mark_mucus` and for `mark_temp[s]` of each source.
+- `chart_note` is a single-line input with a character counter (max 40). It stays editable when comments are hidden from the chart (F6).
+- Count marks: chips for `mark_mucus`, `mark_cervix` and `mark_temp[s]` of each source.
 - Cycle day 1 shows the prompts from 2.5.
 
 ### F3. Cycle chart / Karta cyklu (`/chart/:date`)
@@ -196,10 +211,14 @@ Layout mirrors the paper card. Rows top to bottom:
    - Cloudy / Mętny
    - Dry / Sucho
 7. Atypical discharge / Śluz/wydzielina nietypowa
-8. Additional symptoms / Objawy dodatkowe: ovulation pain, breast tension
-9. Fertile days / Dni płodne (shaded band)
-10. Intercourse / Współżycie (morning / evening)
-11. Disturbances / Zakłócenia (not on the paper card)
+8. Cervix peak / Szczyt szyjki: manual `mark_cervix` (P, 1, 2, 3)
+9. Cervix / Szyjka macicy, 2 rows as on the paper card:
+   - Position and opening / Położenie i rozwarcie: one symbol per day (position low, medium, high; opening closed, open)
+   - Firmness / Twardość (firm, medium, soft)
+10. Additional symptoms / Objawy dodatkowe: ovulation pain, breast tension
+11. Fertile days / Dni płodne (shaded band)
+12. Intercourse / Współżycie (morning / evening)
+13. Disturbances / Zakłócenia (not on the paper card)
 
 Temperature curves:
 - 2 curves, each with its own colour **and marker shape**, so they stay legible in black and white.
@@ -215,6 +234,7 @@ Day comment (`chart_note`):
 - The text is rotated 90° and reads bottom to top.
 - It is anchored to the top edge of the grid (the highest temperature row). Read rotated, it is right-aligned.
 - Muted colour, drawn behind the curves and points.
+- Not drawn, on screen or in print, while **Show day comments / Pokazuj komentarze** is off (F6). The comments are kept.
 - Text that does not fit is cut with an ellipsis. Tapping the column shows the full text.
 
 Columns:
@@ -228,7 +248,7 @@ Interpretation and navigation:
   - An excluded cycle is clearly marked, on screen and in print.
 - An "Interpretation / Interpretacja" editor:
   - sets the coverline per source (typed or tapped on the grid) and the fertile days
-  - has a count-mark mode: pick a track (Mucus / Śluz, source 1, source 2) and a mark, then tap day columns to assign or remove it
+  - has a count-mark mode: pick a track (Mucus / Śluz, Cervix / Szyjka, source 1, source 2) and a mark, then tap day columns to assign or remove it
   - count marks can also be set in F2
 - Tap a day column to open `/entry/:date`.
 - Previous and next cycle navigation, plus a list of all cycles (number, dates, length, excluded marker) to jump to any of them.
@@ -236,12 +256,12 @@ Interpretation and navigation:
 
 Print:
 - A4 landscape, one page per cycle, in the selected language.
-- Readable in black and white. Includes the legend, the mucus definitions and the day comments.
+- Readable in black and white. Includes the legend, the mucus definitions and the day comments (unless hidden in F6).
 
 ### F4. Calendar / Kalendarz (`/calendar`)
 
 - Month grid, Monday first.
-- Each day shows: bleeding, cycle start, mucus quality (colour), mucus peak, fertile band, a marker per recorded source.
+- Each day shows: bleeding, cycle start, mucus quality (colour), mucus peak, cervix peak, fertile band, a marker per recorded source.
 - Days outside any cycle are shown muted, without a cycle day.
 - Tap a day to open its entry.
 - Cycle start can be set on past dates, to backfill history from the paper cards (start dates alone are enough for shortest/longest).
@@ -256,6 +276,7 @@ Per-cycle table, one row per cycle:
 - start date and length
 - last day of menstruation
 - mucus peak (as a cycle day)
+- cervix peak (as a cycle day)
 - fertile start and end
 - **per source:** third high day, luteal length
 - tap a row to open that cycle's chart
@@ -275,6 +296,7 @@ Source evaluation, per source independently and shown side by side, to help choo
   - The name and site are shown everywhere: forms, chart legend, stats, export.
 - **Language / Język:** English / polski.
 - **Cycle / Cykl:** default intention (copied to new cycles), starting cycle number, N for shortest/longest.
+- **Chart / Karta:** Show day comments / Pokazuj komentarze (on by default). Off hides `chart_note` on the chart and in print only. Synced across devices.
 - **Data / Dane:** export CSV and JSON, sync queue status, manual sync, logged-in email.
 
 ## 4. Cross-cutting rules
@@ -311,7 +333,7 @@ Source evaluation, per source independently and shown side by side, to help choo
 - Every UI text comes from translation files (`en`, `pl`). No hardcoded strings.
 - The default language follows the browser (`pl` for Polish, otherwise `en`). It can be changed in settings.
 - Stored values are codes from 2.4. Only labels are translated.
-- User-entered text (source names, notes, chart comments) is never translated.
+- User-entered text (source names, cycle notes, chart comments) is never translated.
 - Date format and decimal separator follow the selected language. The week always starts on Monday.
 - Print and the mucus definitions use the selected language.
 - CSV export:
@@ -323,17 +345,13 @@ Source evaluation, per source independently and shown side by side, to help choo
 
 ## 5. Backlog (priority order)
 
-1. **Phase 2: cervix observation / obserwacja szyjki macicy:**
-   - position, opening, firmness
-   - cervix peak and +3
-   - chart rows
-2. Edit history UI (view and restore), deleting a day from the UI
-3. Import (own JSON/CSV, drip.)
-4. Reminders: morning measurement, breast self-exam after menstruation
-5. Rules engine for the symptothermal method (suggestions only, with an explanation)
-6. Custom symptoms and disturbances, LH and pregnancy tests
-7. Read-only partner access, PIN lock, encryption at rest
-8. Single-source chart view (one source at a time, its own scale; one print page per source)
+1. Edit history UI (view and restore), deleting a day from the UI
+2. Import (own JSON/CSV, drip.)
+3. Reminders: morning measurement, breast self-exam after menstruation
+4. Rules engine for the symptothermal method (suggestions only, with an explanation)
+5. Custom symptoms and disturbances, LH and pregnancy tests
+6. Read-only partner access, PIN lock, encryption at rest
+7. Single-source chart view (one source at a time, its own scale; one print page per source)
 
 ## 6. Decisions
 
@@ -342,21 +360,22 @@ Source evaluation, per source independently and shown side by side, to help choo
 3. Luteal length is counted from the day marked `1` on that source's track to the last cycle day.
 4. Exactly 2 sources. Each has a user-defined name and a site (`finger` included).
 5. The two temperature sources are not compared numerically. Each is interpreted on its own.
-6. Day comment: max 30 characters, drawn vertically at the top of the temperature grid.
+6. Day comment: max 40 characters, drawn vertically at the top of the temperature grid. It can be hidden from the chart in F6.
 7. A day with no reading breaks the curve. An excluded reading is skipped, and the line joins its neighbours.
-8. No measurement-time field. The time goes into `notes`.
-9. Count marks are manual and kept separately per track: mucus P, 1, 2, 3; each temperature source 1, 2, 3, 4. Mucus peak and third high day are derived from them.
+8. No measurement-time field and no day notes. The time goes into `chart_note`.
+9. Count marks are manual and kept separately per track: mucus P, 1, 2, 3; cervix P, 1, 2, 3; each temperature source 1, 2, 3, 4. Mucus peak, cervix peak and third high day are derived from them.
 10. Temperature validation: range per source, with defaults by site (35.50–38.00 core, 33.00–38.00 skin).
 11. Count marks may skip days (e.g. a disturbed reading). They cannot be placed on an excluded reading or a missing reading.
 12. One shared temperature scale for both sources. This assumes sources with similar values (oral, vaginal, rectal). A skin source will stretch the grid, and that is accepted for the PoC.
 13. Cycles are stored with their own start date and an optional end date. Moving a start keeps the cycle's data. The end date is only for breaks in observations.
 14. A cycle can be excluded from statistics. It stays visible and printable.
 15. Shortest / longest of last N and −21 / −20 are always computed for the viewed cycle, from cycles that ended before it.
+16. The cervix is recorded as three separate observations: position (3 levels), opening (closed / open) and firmness (3 levels). On the chart, position and opening share one row and firmness has its own. Nothing is derived from them: the cervix peak is marked by hand.
 
 ## 7. Acceptance criteria
 
-- Every card row (except the cervix) can be recorded and is rendered on the chart in card order.
-- A `chart_note` is rendered vertically in its day column, anchored to the top of the temperature grid, both on screen and in print.
+- Every card row, the cervix included, can be recorded and is rendered on the chart in card order.
+- A `chart_note` is rendered vertically in its day column, anchored to the top of the temperature grid, both on screen and in print. With Show day comments off, no comment is drawn, and turning it back on shows them all again.
 - A partial save followed by a second save of the same day loses no data.
 - A full cycle prints on one A4 landscape page and is readable in black and white.
 - An offline entry syncs automatically once the connection returns. Nothing is lost.

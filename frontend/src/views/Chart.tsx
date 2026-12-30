@@ -13,14 +13,14 @@ import { Heading } from '../components/Heading';
 import { TokenBanner } from '../components/TokenBanner';
 import { cycles, data } from '../data/state';
 import { save } from '../data/store';
-import { assignMarkOps, markOf, removeMarkOps, tempKey, type Track } from '../domain/marks';
+import { TRACKS, assignMarkOps, isSourceTrack, markOf, removeMarkOps, tempKey, trackMarks, type Track } from '../domain/marks';
 import { CHART } from '../components/chart/layout';
 import { type Cycle, cycleAt, datesOutsideCycle, moveStartOps, setEndDateOps } from '../domain/cycles';
 import { daysBetween, isDate, today } from '../domain/dates';
 import { cycleSummary, type CycleSummary } from '../domain/stats';
 import { suggestFirstHfMucusDay, suggestFirstMucusDay } from '../domain/derive';
 import { parseTempInput } from '../domain/tempInput';
-import { BLEEDING, INTENTION, MUCUS_MARK, SOURCE_IDS, TEMP_MARK, type Intention, type SourceId } from '../domain/types';
+import { BLEEDING, INTENTION, SOURCE_IDS, type Intention, type SourceId } from '../domain/types';
 import { formatDate, formatNumber, formatTemp, t } from '../i18n';
 import { MucusInfo } from '../components/MucusInfo';
 
@@ -109,7 +109,7 @@ function CycleScreen({ cycle, today: now }: { cycle: Cycle; today: string }) {
   }
 
   function tapMark(date: string) {
-    if (track !== 'mucus' && !data.value.temps[tempKey(date, track)]) {
+    if (isSourceTrack(track) && !data.value.temps[tempKey(date, track)]) {
       return setMessage(t('components.dayForm.noReadingForMark'));
     }
     const current = markOf(data.value, track, date);
@@ -166,7 +166,7 @@ function CycleScreen({ cycle, today: now }: { cycle: Cycle; today: string }) {
       </div>
 
       <section class="card -mx-3 rounded-box border border-base-300 bg-base-100 p-1 sm:mx-0 sm:p-2 lg:w-[min(100vw_-_4rem,_80rem)] lg:self-center print:hidden" ref={scrollRef}>
-        <Chart cycle={cycle} data={chartData} today={now} visible={visible} mode="screen" onGridTap={onGridTap} />
+        <Chart cycle={cycle} data={chartData} today={now} visible={visible} mode="screen" showNotes={data.value.settings.show_chart_notes} onGridTap={onGridTap} />
       </section>
 
       {modeHint && <p class="alert rounded-box text-sm print:hidden">{modeHint}</p>}
@@ -188,8 +188,8 @@ function CycleScreen({ cycle, today: now }: { cycle: Cycle; today: string }) {
         )}
         {mode === 'marks' && (
           <div class="flex flex-col gap-3">
-            <PillChoice<Track> options={['mucus', '1', '2'] as const} value={track} label={(id) => (id === 'mucus' ? t('chart.track.mucus') : sourceName(id))} onChange={(value) => setTrack(value ?? 'mucus')} ariaLabel={t('chart.track.title')} />
-            <PillChoice<string> options={track === 'mucus' ? MUCUS_MARK : TEMP_MARK} value={markValue} label={(code) => code} onChange={(code) => code && setMarkValue(code)} ariaLabel={t('chart.track.title')} />
+            <PillChoice<Track> options={TRACKS} value={track} label={(id) => (isSourceTrack(id) ? sourceName(id) : t(`chart.track.${id}`))} onChange={(value) => setTrack(value ?? 'mucus')} ariaLabel={t('chart.track.title')} />
+            <PillChoice<string> options={trackMarks(track)} value={markValue} label={(code) => code} onChange={(code) => code && setMarkValue(code)} ariaLabel={t('chart.track.title')} />
           </div>
         )}
       </Card>
@@ -261,6 +261,8 @@ function summaryRows(cycle: Cycle, summary: CycleSummary): [string, string | nul
     [t('computed.lastMenstruation'), summary.lastMenstruationDay ? formatDate(summary.lastMenstruationDay, 'short') : null],
     [t('computed.mucusPeak'), summary.mucusPeak ? `${formatDate(summary.mucusPeak, 'short')} · ${summary.mucusPeakCycleDay}` : null],
     [t('computed.mucusPeakPlus3'), summary.mucusPeakPlus3 ? formatDate(summary.mucusPeakPlus3, 'short') : null],
+    [t('computed.cervixPeak'), summary.cervixPeak ? `${formatDate(summary.cervixPeak, 'short')} · ${summary.cervixPeakCycleDay}` : null],
+    [t('computed.cervixPeakPlus3'), summary.cervixPeakPlus3 ? formatDate(summary.cervixPeakPlus3, 'short') : null],
     [t('field.fertileDays'), cycle.row.fertile_start && cycle.row.fertile_end ? `${formatDate(cycle.row.fertile_start, 'short')} – ${formatDate(cycle.row.fertile_end, 'short')}` : null],
     [t('computed.shortestLongest', { n: data.value.settings.stats_n }), summary.cyclesUsed ? `${summary.shortest} / ${summary.longest} ${t('computed.fromCycles', { count: summary.cyclesUsed })}` : null],
     [t('computed.shortestMinus21'), summary.shortestMinus21 !== null ? String(summary.shortestMinus21) : null],
@@ -373,42 +375,49 @@ function DateField({ label, value, suggestion, onSave }: { label: string; value:
   );
 }
 
+// Laid out like the paper card: the grid with the mucus definitions under it on the left,
+// the cycle header, summary and legend in a column on the right.
 function PrintSheet({ cycle, summary, now, visible }: { cycle: Cycle; summary: CycleSummary; now: string; visible: Record<SourceId, boolean> }) {
   const chartData = { days: data.value.days, temps: data.value.temps, sources: data.value.sources };
   return (
-    <div class="hidden print:block">
-      <header class="flex items-baseline justify-between">
-        <h1 class="text-lg font-bold">{t('chart.cycleNo', { n: cycle.number })} · {formatDate(cycle.start, 'short')} – {cycle.end ? formatDate(cycle.end, 'short') : t('chart.open')}</h1>
-        <p class="text-sm">{t('chart.lengthDays', { n: summary.length })} {cycle.excluded ? `· ${t('chart.excludedBadge')}` : ''} · {formatDate(now, 'short')}</p>
-      </header>
-      <Chart cycle={cycle} data={chartData} today={now} visible={visible} mode="print" />
-      <dl class="mt-1 grid grid-cols-3 gap-x-4 gap-y-0.5 text-[10px]">
-        {summaryRows(cycle, summary).map(([label, value]) => (
-          <div key={label} class="flex justify-between gap-2 border-b border-base-300">
-            <dt>{label}</dt>
-            <dd class="font-semibold tabular-nums">{value ?? '–'}</dd>
-          </div>
-        ))}
-      </dl>
-      <div class="mt-1 grid grid-cols-2 gap-3 text-[10px]">
-        <div>
+    <div class="hidden gap-3 text-[9px] leading-tight print:flex">
+      <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <Chart cycle={cycle} data={chartData} today={now} visible={visible} mode="print" showNotes={data.value.settings.show_chart_notes} />
+        <p>
+          <span class="font-semibold">{t('chart.definitions')}: </span>
+          {(['stretchy', 'clear', 'sticky', 'cloudy'] as const).map((key) => (
+            <span key={key}><span class="font-semibold">{t(`mucusDefinition.${key}.title`)}</span> – {t(`mucusDefinition.${key}.text`)} </span>
+          ))}
+        </p>
+      </div>
+      <aside class="flex w-[52mm] shrink-0 flex-col gap-2">
+        <header>
+          <h1 class="text-sm font-bold">{t('chart.cycleNo', { n: cycle.number })}</h1>
+          <p>{formatDate(cycle.start, 'short')} – {cycle.end ? formatDate(cycle.end, 'short') : t('chart.open')} · {t('chart.lengthDays', { n: summary.length })}{cycle.excluded ? ` · ${t('chart.excludedBadge')}` : ''}</p>
+          <p class="opacity-70">{formatDate(now, 'short')}</p>
+        </header>
+        <dl class="grid grid-cols-[minmax(0,30mm)_auto] justify-start gap-x-2">
+          {summaryRows(cycle, summary).map(([label, value]) => (
+            <div key={label} class="contents">
+              <dt class="border-b border-base-300 py-px">{label}</dt>
+              <dd class="whitespace-nowrap border-b border-base-300 py-px font-semibold tabular-nums">{value ?? '–'}</dd>
+            </div>
+          ))}
+        </dl>
+        <div class="flex flex-col gap-px">
           <p class="font-semibold">{t('chart.legend')}</p>
           {SOURCE_IDS.map((id) => (
             <p key={id} class="flex items-center gap-2">
-              <SourceMarker marker={data.value.sources[id].marker} color="#000" size={12} />
+              <SourceMarker marker={data.value.sources[id].marker} color="#000" size={10} />
               {sourceName(id)} · {t(`codes.marker.${data.value.sources[id].marker}`)}
             </p>
           ))}
-          <p>{t('chart.legendFertile')}</p>
           <p>{t('chart.bleeding')}: {BLEEDING.map((code) => `${t(`codes.bleedingSymbol.${code}`)} = ${t(`codes.bleeding.${code}`)}`).join(', ')}</p>
+          <p>{t('chart.legendCervix')}</p>
+          <p>{t('chart.legendFirmness')}</p>
+          <p>{t('chart.legendFertile')}</p>
         </div>
-        <div>
-          <p class="font-semibold">{t('chart.definitions')}</p>
-          {(['stretchy', 'clear', 'sticky', 'cloudy'] as const).map((key) => (
-            <p key={key}><span class="font-semibold">{t(`mucusDefinition.${key}.title`)}:</span> {t(`mucusDefinition.${key}.text`)}</p>
-          ))}
-        </div>
-      </div>
+      </aside>
     </div>
   );
 }

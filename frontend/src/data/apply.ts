@@ -5,6 +5,9 @@ import { isDate } from '../domain/dates';
 import { isInRange } from '../domain/tempInput';
 import {
   BLEEDING,
+  CERVIX_FIRMNESS,
+  CERVIX_OPENING,
+  CERVIX_POSITION,
   DISTURBANCE,
   INTENTION,
   INTERCOURSE,
@@ -38,7 +41,7 @@ type Check = (value: unknown) => boolean;
 const ENTITIES: readonly Entity[] = ['day', 'temp', 'cycle', 'source', 'setting'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const COLOR = /^#[0-9a-f]{6}$/;
-const CHART_NOTE_MAX = 30;
+export const CHART_NOTE_MAX = 40;
 
 const isInt: Check = (v) => typeof v === 'number' && Number.isInteger(v);
 const isBool: Check = (v) => typeof v === 'boolean';
@@ -73,12 +76,15 @@ const DAY_RULES: Record<string, Check> = {
   mucus_features: optional(inOrder(MUCUS_FEATURE)),
   mucus_atypical: optional(isBool),
   mucus_quality_override: optional(oneOf(MUCUS_QUALITY)),
+  cervix_position: optional(oneOf(CERVIX_POSITION)),
+  cervix_opening: optional(oneOf(CERVIX_OPENING)),
+  cervix_firmness: optional(oneOf(CERVIX_FIRMNESS)),
   symptoms: optional(inOrder(SYMPTOM)),
   intercourse: optional(inOrder(INTERCOURSE)),
   disturbances: optional(inOrder(DISTURBANCE)),
   chart_note: optional(isChartNote),
   mark_mucus: optional(oneOf(MUCUS_MARK)),
-  notes: optional(isText),
+  mark_cervix: optional(oneOf(MUCUS_MARK)),
 };
 
 const TEMP_RULES: Record<string, Check> = {
@@ -115,6 +121,7 @@ const SETTING_RULES: Record<string, Check> = {
   default_intention: optional(oneOf(INTENTION)),
   cycle_number_start: atLeastOne,
   stats_n: atLeastOne,
+  show_chart_notes: isBool,
 };
 
 const BLANK_CYCLE: Row = {
