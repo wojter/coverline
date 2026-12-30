@@ -70,3 +70,78 @@ Through the tunnel:
 ## 5. Revoking a device
 
 Zero Trust → Access → Service auth → revoke that token. Its data is not deleted. The device shows the token banner on its next sync.
+
+---
+
+## 6. Cloudflare Workers hosting (D25, Stage 1)
+
+Replaces Docker + `cloudflared` with a single TypeScript Worker (`worker/`) + Workers Static Assets + one EU SQLite Durable Object (`UserStore`) on the **Workers Free** plan ($0/mo). The Access apps and device tokens from sections 2–3 stay unchanged.
+
+### 6.1 Worker secret and first deploy
+
+Set the device token map as a Worker secret (never commit it):
+
+```sh
+cd worker && npx wrangler secret put ALLOWED_SERVICE_TOKENS
+# paste the same value as in .env: <ios>.access=ios,<android>.access=android,...
+```
+
+Build the frontend and deploy to `workers.dev` first (leaves `coverline.<domain>` untouched):
+
+```sh
+make build-web
+cd worker && npx wrangler deploy
+```
+
+### 6.2 One-time data migration (read-only on `data/coverline.db`)
+
+`worker/scripts/export_sqlite.py` never writes to `./data/coverline.db`.
+
+```sh
+# 1. Enable /api/import temporarily with a one-time random secret
+SECRET=$(openssl rand -hex 24)
+printf '%s' "$SECRET" | (cd worker && npx wrangler secret put IMPORT_SECRET)
+
+# 2. Export local SQLite (including full history) and import into the empty Durable Object
+python3 worker/scripts/export_sqlite.py ./data/coverline.db \
+  | curl -fsS -X POST "https://<worker-url>/api/import" \
+      -H "Content-Type: application/json" \
+      -H "X-Import-Secret: $SECRET" \
+      --data-binary @-
+
+# 3. Disable /api/import immediately (returns 404 once unset)
+cd worker && npx wrangler secret delete IMPORT_SECRET
+```
+
+Verify row counts via `GET /api/export.json` before switching DNS.
+
+### 6.3 Zero-downtime cutover to `coverline.<domain>`
+
+1. Remove the old tunnel public hostname / DNS CNAME for `coverline.<domain>`.
+2. Add the Custom Domain route in `worker/wrangler.jsonc`:
+   ```jsonc
+   "routes": [{ "pattern": "coverline.<domain>", "custom_domain": true }]
+   ```
+3. Deploy (`cd worker && npx wrangler deploy`). Existing phones reconnect with no token changes.
+4. Rollback: remove `routes`, restore the tunnel public hostname, and run `docker compose up -d` from `master` (your `./data/coverline.db` is untouched).
+
+### 6.4 GitHub Actions automatic releases (`.github/workflows/deploy.yml`)
+
+Add two repository secrets in GitHub → Settings → Secrets and variables → Actions:
+
+- `CLOUDFLARE_API_TOKEN`: API token with **Edit Cloudflare Workers** (and **Zone → Workers Routes: Edit** when using Custom Domain).
+- `CLOUDFLARE_ACCOUNT_ID`: your Cloudflare account ID.
+
+Optional repository variable:
+- `HEALTH_URL`: `https://coverline.<domain>/api/health` (verifies `"ok"` after every deploy; requires the `/api/health` Bypass rule below).
+
+Every push to `master` (or manual **Run workflow**) runs `make check` and deploys.
+
+### 6.5 Auto-restart and free monitoring ($0/mo)
+
+- **Self-healing / auto-restart:** Cloudflare Workers isolate crashes automatically; `UserStore` calls `ctx.abort()` on unexpected storage errors so the runtime replaces the Durable Object with a clean instance backed by durable SQLite (with built-in 30-day PITR).
+- **Logs:** `observability: { enabled: true }` in `wrangler.jsonc` enables free Workers Logs in the Cloudflare dashboard (event-only, no field values per A8).
+- **External uptime alerts:**
+  1. Add a third Access application: domain `coverline.<domain>`, path `/api/health`, policy **Bypass** (everyone). `/api/health` returns only plain text `"ok"` after running `SELECT 1` in SQLite — no user data.
+  2. Point a free uptime monitor (**UptimeRobot** or **Better Stack** free plan, 5-minute interval, email/Telegram/push alerts) at `https://coverline.<domain>/api/health`, expecting HTTP `200` and body `ok`.
+- **Zero-click tokens:** optionally change device service token durations in Access to `forever` (each token remains individually revocable in section 5).
