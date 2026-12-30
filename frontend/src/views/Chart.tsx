@@ -390,17 +390,17 @@ function PrintSheet({ cycle, summary, now, visible }: { cycle: Cycle; summary: C
           ))}
         </p>
       </div>
-      <aside class="flex w-[62mm] shrink-0 flex-col gap-2">
+      <aside class="flex w-[52mm] shrink-0 flex-col gap-2">
         <header>
           <h1 class="text-sm font-bold">{t('chart.cycleNo', { n: cycle.number })}</h1>
           <p>{formatDate(cycle.start, 'short')} – {cycle.end ? formatDate(cycle.end, 'short') : t('chart.open')} · {t('chart.lengthDays', { n: summary.length })}{cycle.excluded ? ` · ${t('chart.excludedBadge')}` : ''}</p>
           <p class="opacity-70">{formatDate(now, 'short')}</p>
         </header>
-        <dl class="flex flex-col">
+        <dl class="grid grid-cols-[minmax(0,30mm)_auto] justify-start gap-x-2">
           {summaryRows(cycle, summary).map(([label, value]) => (
-            <div key={label} class="flex justify-between gap-2 border-b border-base-300 py-px">
-              <dt>{label}</dt>
-              <dd class="whitespace-nowrap font-semibold tabular-nums">{value ?? '–'}</dd>
+            <div key={label} class="contents">
+              <dt class="border-b border-base-300 py-px">{label}</dt>
+              <dd class="whitespace-nowrap border-b border-base-300 py-px font-semibold tabular-nums">{value ?? '–'}</dd>
             </div>
           ))}
         </dl>

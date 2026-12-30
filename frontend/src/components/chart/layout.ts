@@ -5,7 +5,7 @@ import type { CervixPosition, DayRow } from '../../domain/types';
 export const CHART = {
   columnWidth: 26,
   printMinColumn: 10,
-  printAspect: 1.16,
+  printAspect: 1.22,
   labelWidth: 148,
   groupHeaderWidth: 20,
   compactLabelWidth: 122,
