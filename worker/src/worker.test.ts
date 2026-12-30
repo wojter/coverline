@@ -1,3 +1,8 @@
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { generateKeyPair, SignJWT, type CryptoKey } from 'jose';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -414,5 +419,68 @@ describe('http, health, export, and import', () => {
       body: JSON.stringify({ version: 'x' }),
     });
     expect(badImport.status).toBe(422);
+  });
+
+  it('migrates a v1 SQLite database read-only via export_sqlite.py preserving full history', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'coverline-mig-'));
+    const dbFile = join(dir, 'coverline.db');
+    try {
+      const db = new DatabaseSync(dbFile);
+      db.exec('PRAGMA foreign_keys = ON');
+      const adapter: SqlAdapter = {
+        exec(query, ...bindings) {
+          const stmt = db.prepare(query);
+          const args = bindings as SQLInputValue[];
+          if (/^\s*SELECT\b/i.test(query)) return stmt.all(...args) as Record<string, unknown>[];
+          stmt.run(...args);
+          return [];
+        },
+        transactionSync(fn) {
+          db.exec('BEGIN IMMEDIATE');
+          try {
+            const out = fn();
+            db.exec('COMMIT');
+            return out;
+          } catch (e) {
+            db.exec('ROLLBACK');
+            throw e;
+          }
+        },
+      };
+      const src = new Store(adapter);
+      db.exec('PRAGMA user_version = 1');
+      src.runBatch(
+        [
+          { entity: 'cycle', key: UUID, set: { start_date: '2026-11-01', intention: 'avoid' } },
+          {
+            entity: 'day',
+            key: '2026-11-01',
+            set: { bleeding: 'bleeding', mucus_features: ['clear', 'stretchy'], mucus_atypical: true },
+          },
+          { entity: 'temp', key: '2026-11-01/1', set: { value: 3655 } },
+        ],
+        'ios',
+      );
+      src.runBatch([{ entity: 'day', key: '2026-11-01', set: { notes: 'updated' } }], 'android');
+      const expected = src.readExport();
+      db.close();
+
+      const beforeHash = createHash('sha256').update(readFileSync(dbFile)).digest('hex');
+      const stdout = execFileSync('python3', ['scripts/export_sqlite.py', dbFile], {
+        encoding: 'utf-8',
+      });
+      const afterHash = createHash('sha256').update(readFileSync(dbFile)).digest('hex');
+      expect(afterHash).toBe(beforeHash);
+
+      const dst = makeClient(DEV_ENV);
+      const res = dst.store.importSnapshot(JSON.parse(stdout));
+      expect(res).toEqual({
+        ok: true,
+        summary: { sources: 2, cycles: 1, days: 1, temps: 1, history: 1 },
+      });
+      expect(dst.store.readExport()).toEqual(expected);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
