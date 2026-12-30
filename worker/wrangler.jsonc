@@ -3,7 +3,13 @@
   "name": "coverline",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-17",
-  "workers_dev": true,
+  "workers_dev": false,
+  "routes": [
+    {
+      "pattern": "coverline.wter.pl",
+      "custom_domain": true
+    }
+  ],
   "observability": {
     "enabled": true
   },
