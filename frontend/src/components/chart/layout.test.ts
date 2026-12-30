@@ -6,7 +6,6 @@ import {
   columnCenter,
   curveSegments,
   mucusRowMatch,
-  noteCharLimit,
   ROW_KEYS,
   rowLayout,
   rowTint,
@@ -121,10 +120,6 @@ describe('notes', () => {
   it('cuts long text with an ellipsis and keeps short text', () => {
     expect(truncateNote('ból gardła', 20)).toBe('ból gardła');
     expect(truncateNote('abcdefghij', 5)).toBe('abcd…');
-  });
-
-  it('allows more characters on a taller grid', () => {
-    expect(noteCharLimit(300)).toBeGreaterThan(noteCharLimit(100));
   });
 });
 

@@ -202,3 +202,8 @@ Stage 1 removes what is no longer used; stage 2 simplifies the UI code. Each tas
 
 - **R5 UI** – a shared `Card`, one `useDay1` hook for Today, Entry and Calendar, form logic (`useDayDraft`, `draftOps`) moved out of `components/` to `src/form/`.
   - Done when: `make check` is green; day 1, autosave and Settings work as before in `make dev-api` + `make dev-web`; architecture 7 shows the new layout.
+
+### Stage 3 – Tests
+
+- **R6 Test review** – drop tests of trivial wrappers and cases already in `ops.cases.json`; add tests for automatic sync retry, auth on every data route, exclude clearing the mark, and literal `t()` keys existing in the translations.
+  - Done when: each new test fails on the bug it guards against; `make check` is green.

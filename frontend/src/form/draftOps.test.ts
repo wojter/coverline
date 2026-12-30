@@ -18,8 +18,19 @@ describe('tempOps', () => {
 
   it('clears a stored reading when the text is emptied', () => {
     const { ops } = tempOps({ text: '' }, { value: 3645, excluded: false } as never, DATE, '2');
-    expect(ops).toHaveLength(1);
-    expect(ops[0].key).toBe(`${DATE}/2`);
+    expect(ops).toEqual([{ entity: 'temp', key: `${DATE}/2`, delete: true }]);
+  });
+});
+
+describe('tempOps exclude', () => {
+  it('excludes a stored reading and clears its mark in the same op', () => {
+    expect(tempOps({ excluded: true }, { value: 3645, excluded: false, mark: '1' }, DATE, '1').ops).toEqual([
+      { entity: 'temp', key: `${DATE}/1`, set: { excluded: true, mark: null } },
+    ]);
+  });
+
+  it('sends nothing for the exclude toggle on a day without a reading', () => {
+    expect(tempOps({ excluded: true }, undefined, DATE, '1')).toEqual({ ops: [], invalid: false });
   });
 });
 

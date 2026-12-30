@@ -41,10 +41,4 @@ describe('applyOp', () => {
     const result = applyOp(data, { entity: 'day', key: '2026-11-18', set: { bleeding: 'heavy_flow' } });
     expect(result.rejected).toBe('bleeding: invalid');
   });
-
-  it('reads the source range at apply time', () => {
-    const narrowed = applyOp(data, { entity: 'source', key: '1', set: { range_min: 3600 } }).data;
-    const result = applyOp(narrowed, { entity: 'temp', key: '2026-11-18/1', set: { value: 3560 } });
-    expect(result.rejected).toBe('value: outside the range of source 1');
-  });
 });

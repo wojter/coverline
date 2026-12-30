@@ -8,7 +8,6 @@ import {
   lutealLength,
   markWarnings,
   mucusPeak,
-  removeMarkOps,
   thirdHighDay,
 } from './marks';
 
@@ -49,12 +48,6 @@ describe('assignMarkOps', () => {
     expect(assignMarkOps(data, cycles, '1', '2026-06-08', '3')).toEqual([
       { entity: 'temp', key: '2026-06-05/1', set: { mark: null } },
       { entity: 'temp', key: '2026-06-08/1', set: { mark: '3' } },
-    ]);
-  });
-
-  it('removes a mark with a null set', () => {
-    expect(removeMarkOps('2', '2026-06-06')).toEqual([
-      { entity: 'temp', key: '2026-06-06/2', set: { mark: null } },
     ]);
   });
 });

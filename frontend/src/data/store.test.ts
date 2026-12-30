@@ -102,11 +102,6 @@ describe('connecting', () => {
 });
 
 describe('connect gate', () => {
-  it('is ready without a token after init', async () => {
-    expect(store.ready.value).toBe(true);
-    expect(await storedToken()).toBeUndefined();
-  });
-
   it('stores no token when the server refuses it', async () => {
     fetchMock.mockImplementationOnce(async () => new Response(null, { status: 401 }));
     expect(await store.connect('client-id.access:secret')).toBe('rejected');
@@ -167,6 +162,21 @@ describe('sync', () => {
     expect(store.outbox.value).toEqual([]);
     expect(store.syncState.value).toBe('idle');
     expect(store.lastSaved.value).toBe('synced');
+  });
+
+  it('retries a failed sync on its own after a backoff', async () => {
+    await connected();
+    server.offline = true;
+    await store.save([dayOp]);
+    await store.syncNow();
+    expect(store.syncState.value).toBe('offline');
+
+    server.offline = false;
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(store.outbox.value).toEqual([dayOp]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(store.outbox.value).toEqual([]);
+    expect(store.syncState.value).toBe('idle');
   });
 
   it('moves rejected ops to failed and lets the user retry them', async () => {

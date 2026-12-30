@@ -8,7 +8,6 @@ import { migrate, type SqlAdapter } from './schema';
 import { Store } from './store';
 
 const UUID = '0b7c2f4e-6a1d-4c3e-9f2a-1d2e3f4a5b6c';
-const OTHER_UUID = '5f0e9a7c-2b4d-4e8f-a1c3-7d6e5f4a3b2c';
 const TEAM_DOMAIN = 'https://team.cloudflareaccess.com';
 const AUD = 'test-aud';
 const HEADER = 'Cf-Access-Jwt-Assertion';
@@ -220,17 +219,6 @@ describe('sync parity with fixtures/ops.cases.json', () => {
     });
     expect(extraProp.status).toBe(422);
   });
-
-  it('names duplicate start_date without echoing values', async () => {
-    const { postSync } = makeClient();
-    await postSync([{ entity: 'cycle', key: UUID, set: { start_date: '2026-11-01' } }]);
-    const res = await postSync([{ entity: 'cycle', key: OTHER_UUID, set: { start_date: '2026-11-01' } }]);
-    expect(res.rejected[0].error.startsWith('start_date:')).toBe(true);
-
-    const badField = await postSync([{ entity: 'day', key: '2026-11-18', set: { bleeding: 'heavy_flow' } }]);
-    expect(badField.rejected[0].error.startsWith('bleeding')).toBe(true);
-    expect(badField.rejected[0].error).not.toContain('heavy_flow');
-  });
 });
 
 describe('auth', () => {
@@ -267,6 +255,16 @@ describe('auth', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ device: 'ios' });
     expect(logs.some((l) => l.includes('token accepted: ios'))).toBe(true);
+  });
+
+  it('protects every data route, so a request without a token reads or writes nothing', async () => {
+    const { req, store } = makeClient(CF_ENV, pubKey);
+    const before = store.dataVersion();
+    const sync = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ops: [{ entity: 'day', key: '2026-11-18', set: { notes: 'x' } }] }) };
+    for (const [path, init] of [['/api/data', {}], ['/api/export.json', {}], ['/api/sync', sync]] as const) {
+      expect((await req(path, init)).status, path).toBe(401);
+    }
+    expect(store.dataVersion()).toBe(before);
   });
 
   it('rejects bad tokens with 401 and never logs the token', async () => {
