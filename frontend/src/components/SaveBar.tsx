@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import type { SaveStatus } from './useDayDraft';
+import type { SaveStatus } from '../form/useDayDraft';
 import { SyncBadge } from './SyncBadge';
 
 export function statusText(status: SaveStatus): string | null {

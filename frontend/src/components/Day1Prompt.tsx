@@ -1,13 +1,33 @@
 import { useState } from 'preact/hooks';
 import { Modal } from './Modal';
-import { type Day1Request } from './day1';
 import { save } from '../data/store';
 import { data, cycles } from '../data/state';
 import { addDays } from '../domain/dates';
-import { moveStartOps, removeStartOps, startCycleOps, type MoveError } from '../domain/cycles';
+import { day1Check, moveStartOps, removeStartOps, startCycleOps, type MoveError } from '../domain/cycles';
 import { formatDate, t } from '../i18n';
 
-export function Day1Prompt({ request, onDone }: { request: Day1Request; onDone: () => void }) {
+// Cycle day 1 (spec 2.5).
+type Day1Request = { kind: 'ask' | 'uncheck'; date: string; cycleId: string };
+
+export function isCycleStart(date: string): boolean {
+  return cycles.value.some((cycle) => cycle.start === date);
+}
+
+// Decides what a tap on day 1 does: starts the cycle directly, or opens the dialog.
+export function useDay1() {
+  const [request, setRequest] = useState<Day1Request | null>(null);
+  function toggle(date: string) {
+    const start = cycles.value.find((cycle) => cycle.start === date);
+    if (start) return setRequest({ kind: 'uncheck', date, cycleId: start.id });
+    const check = day1Check(data.value, date);
+    if (check.kind === 'ask') return setRequest({ kind: 'ask', date, cycleId: check.cycleId });
+    void save(startCycleOps(data.value, date, crypto.randomUUID()));
+  }
+  const prompt = request && <Day1Prompt request={request} onDone={() => setRequest(null)} />;
+  return { toggle, prompt };
+}
+
+function Day1Prompt({ request, onDone }: { request: Day1Request; onDone: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [newDate, setNewDate] = useState(addDays(request.date, 1));
   const title = request.kind === 'ask' ? t('day1.askTitle') : t('day1.uncheckTitle');

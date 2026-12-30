@@ -1,6 +1,6 @@
 import type { Ref } from 'preact';
 import { X } from 'lucide-preact';
-import { SourceMarker } from './SourceMarker';
+import { SourceMarker, sourceName } from './SourceMarker';
 import { isInRange, parseTempInput } from '../domain/tempInput';
 import type { Marker, SourceId, SourceRow } from '../domain/types';
 import { formatTemp, t } from '../i18n';
@@ -21,7 +21,7 @@ interface TempInputProps {
 
 export function TempInput(props: TempInputProps) {
   const { source, row, text, excluded, hasReading } = props;
-  const name = row.name || t('source.defaultName', { n: source });
+  const name = sourceName(source);
   return (
     <div class="flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">

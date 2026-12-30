@@ -1,9 +1,9 @@
 import { useState } from 'preact/hooks';
 import { ChevronLeft, ChevronRight } from 'lucide-preact';
-import { Day1Prompt } from '../components/Day1Prompt';
+import { Card } from '../components/Card';
+import { isCycleStart, useDay1 } from '../components/Day1Prompt';
 import { Heading } from '../components/Heading';
 import { SourceMarker } from '../components/SourceMarker';
-import { requestDay1, isCycleStart, type Day1Request } from '../components/day1';
 import { BLEED_BG } from '../components/tokens';
 import { cycles, data } from '../data/state';
 import { isFertileDay, cycleAt } from '../domain/cycles';
@@ -18,7 +18,7 @@ export default function Calendar() {
   const [year, setYear] = useState(Number(now.slice(0, 4)));
   const [month, setMonth] = useState(Number(now.slice(5, 7)));
   const [marking, setMarking] = useState(false);
-  const [request, setRequest] = useState<Day1Request | null>(null);
+  const day1 = useDay1();
   const weeks = monthGrid(year, month);
   const monthTitle = formatDate(`${year}-${String(month).padStart(2, '0')}-01`, 'monthYear');
 
@@ -29,9 +29,7 @@ export default function Calendar() {
   }
 
   function onCellTap(date: string) {
-    if (!marking) return;
-    const next = requestDay1(date);
-    if (next) setRequest(next);
+    if (marking) day1.toggle(date);
   }
 
   return (
@@ -67,7 +65,7 @@ export default function Calendar() {
           <Legend />
         </div>
       </div>
-      {request && <Day1Prompt request={request} onDone={() => setRequest(null)} />}
+      {day1.prompt}
     </div>
   );
 }
@@ -126,14 +124,13 @@ function DayCell({ date, inMonth, now, marking, onTap }: { date: string; inMonth
 
 function Legend() {
   return (
-    <section class="card flex flex-col gap-2 rounded-box border border-base-300 bg-base-100 p-4 text-sm">
-      <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">{t('calendar.legend')}</h2>
+    <Card title={t('calendar.legend')} class="text-sm">
       <p class="flex items-center gap-2"><span class="badge badge-xs bg-cycle-start border-0" />{t('calendar.legendStart')}</p>
       <p class="flex items-center gap-2"><span class="badge badge-xs bg-base-content border-0" />{t('calendar.legendPeak')}</p>
       <p class="flex items-center gap-2"><span class="h-3 w-6 rounded bg-mucus-hf" />{t('calendar.legendHighlyFertile')}</p>
       <p class="flex items-center gap-2"><span class="h-3 w-6 rounded bg-mucus-lf" />{t('calendar.legendLessFertile')}</p>
       <p class="flex items-center gap-2"><span class="h-1.5 w-6 bg-fertile-bar" />{t('calendar.legendFertile')}</p>
       <p class="flex items-center gap-2"><SourceMarker marker="circle" color="#334155" size={12} />{t('calendar.legendReading')}</p>
-    </section>
+    </Card>
   );
 }

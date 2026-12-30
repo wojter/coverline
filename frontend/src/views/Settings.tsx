@@ -1,11 +1,11 @@
 import { useState } from 'preact/hooks';
 import { Check } from 'lucide-preact';
 import { Heading } from '../components/Heading';
-import { SourceMarker } from '../components/SourceMarker';
+import { Card } from '../components/Card';
+import { SourceMarker, sourceName } from '../components/SourceMarker';
 import { PillChoice } from '../components/Chips';
 import { FieldGroup } from '../components/FieldGroup';
 import { SOURCE_SWATCHES } from '../components/tokens';
-import { downloadBlob } from '../components/download';
 import { changeLanguage, changeTheme, disconnect, exportJson, retryFailed, discardFailed, save, syncNow } from '../data/store';
 import { cycles, data, device, failed, lastSaved, meta, outbox, syncState, theme } from '../data/state';
 import { buildCsv } from '../domain/csv';
@@ -30,15 +30,6 @@ export default function Settings() {
         <ConnectionCard />
       </div>
     </div>
-  );
-}
-
-function Card({ title, children }: { title: string; children: preact.ComponentChildren }) {
-  return (
-    <section class="card flex flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-4">
-      <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">{title}</h2>
-      {children}
-    </section>
   );
 }
 
@@ -76,7 +67,7 @@ function SourceEditor({ id }: { id: SourceId }) {
     <div class="flex flex-col gap-3 rounded-box bg-base-200 p-3">
       <div class="flex items-center gap-2">
         <SourceMarker marker={row.marker} color={row.color} />
-        <span class="font-semibold">{row.name || t('source.defaultName', { n: id })}</span>
+        <span class="font-semibold">{sourceName(id)}</span>
       </div>
       <label class="flex flex-col gap-1">
         <span class="text-sm font-semibold">{t('settings.sources.name')}</span>
@@ -199,7 +190,6 @@ function DataCard() {
   const stamp = today();
   function csv() {
     const label = (key: string) => t(key);
-    const sourceName = (s: SourceId) => data.value.sources[s].name || t('source.defaultName', { n: s });
     const text = buildCsv(data.value, cycles.value, lang.value, label, sourceName);
     downloadBlob(`coverline-${stamp}.csv`, new Blob([text], { type: 'text/csv;charset=utf-8' }));
   }
@@ -256,4 +246,13 @@ function ConnectionCard() {
 
 function stateKey(state: string): string {
   return state === 'not-connected' ? 'notConnected' : state;
+}
+
+function downloadBlob(filename: string, blob: Blob): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
 }

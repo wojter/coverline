@@ -274,7 +274,8 @@ IndexedDB holds four keys: `data` (the whole dataset), `outbox` (pending ops), `
 frontend/src/  domain/      cycles, dates, derive, marks, stats, tempInput, csv, types  (+ *.test.ts)
                data/        apply (op rules), db (IndexedDB), state (signals), store, sync
                i18n/        en.json, pl.json, index.ts
-               components/  shared UI (DayForm, Chips, TempInput, CycleRing, SyncBadge, ...), chart/
+               form/        day form state: useDayDraft (autosave, D24), draftOps
+               components/  shared UI (Card, DayForm, Day1Prompt, Chips, TempInput, CycleRing, SyncBadge, ...), chart/
                views/       Today, Entry, Chart, Calendar, Stats, Settings  (lazy)
 frontend/public/_headers    security and cache headers for static files
 worker/src/    index.ts (routing, Durable Object), api.ts, auth.ts, store.ts, schema.ts

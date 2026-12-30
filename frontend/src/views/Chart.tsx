@@ -6,7 +6,8 @@ import { Modal } from '../components/Modal';
 import { PillChoice } from '../components/Chips';
 import { FieldGroup } from '../components/FieldGroup';
 import { More } from '../components/More';
-import { SourceMarker } from '../components/SourceMarker';
+import { Card, SectionTitle } from '../components/Card';
+import { SourceMarker, sourceName } from '../components/SourceMarker';
 import { ToggleRow } from '../components/ToggleRow';
 import { Heading } from '../components/Heading';
 import { TokenBanner } from '../components/TokenBanner';
@@ -158,7 +159,7 @@ function CycleScreen({ cycle, today: now }: { cycle: Cycle; today: string }) {
           return (
             <button key={id} type="button" aria-pressed={visible[id]} class={`btn btn-sm min-h-11 rounded-full ${visible[id] ? '' : 'btn-outline'}`} style={{ borderColor: row.color, color: visible[id] ? undefined : row.color }} onClick={() => setVisible({ ...visible, [id]: !visible[id] })}>
               <SourceMarker marker={row.marker} color={row.color} size={14} hollow={!visible[id]} />
-              {row.name || t('source.defaultName', { n: id })}
+              {sourceName(id)}
             </button>
           );
         })}
@@ -171,8 +172,7 @@ function CycleScreen({ cycle, today: now }: { cycle: Cycle; today: string }) {
       {modeHint && <p class="alert rounded-box text-sm print:hidden">{modeHint}</p>}
       {message && <p role="alert" class="alert alert-warning rounded-box text-sm print:hidden">{message}</p>}
 
-      <section class="card flex flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-4 print:hidden">
-        <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">{t('chart.interpretation')}</h2>
+      <Card title={t('chart.interpretation')} class="print:hidden">
         <PillChoice<Mode>
           options={['normal', 'coverline', 'fertile', 'marks'] as const}
           value={mode}
@@ -182,17 +182,17 @@ function CycleScreen({ cycle, today: now }: { cycle: Cycle; today: string }) {
         />
         {mode === 'coverline' && (
           <div class="flex flex-col gap-3">
-            <PillChoice<SourceId> options={SOURCE_IDS} value={source} label={(id) => data.value.sources[id].name || t('source.defaultName', { n: id })} onChange={(value) => setSource(value ?? source)} ariaLabel={t('chart.coverlineSource')} />
+            <PillChoice<SourceId> options={SOURCE_IDS} value={source} label={sourceName} onChange={(value) => setSource(value ?? source)} ariaLabel={t('chart.coverlineSource')} />
             <CoverlineField cycle={cycle} source={source} onSave={(value) => act([{ entity: 'cycle', key: cycle.id, set: { [`coverline_${source}`]: value } }])} />
           </div>
         )}
         {mode === 'marks' && (
           <div class="flex flex-col gap-3">
-            <PillChoice<Track> options={['mucus', '1', '2'] as const} value={track} label={(id) => (id === 'mucus' ? t('chart.track.mucus') : data.value.sources[id].name || t('source.defaultName', { n: id }))} onChange={(value) => setTrack(value ?? 'mucus')} ariaLabel={t('chart.track.title')} />
+            <PillChoice<Track> options={['mucus', '1', '2'] as const} value={track} label={(id) => (id === 'mucus' ? t('chart.track.mucus') : sourceName(id))} onChange={(value) => setTrack(value ?? 'mucus')} ariaLabel={t('chart.track.title')} />
             <PillChoice<string> options={track === 'mucus' ? MUCUS_MARK : TEMP_MARK} value={markValue} label={(code) => code} onChange={(code) => code && setMarkValue(code)} ariaLabel={t('chart.track.title')} />
           </div>
         )}
-      </section>
+      </Card>
 
       <CycleSummary cycle={cycle} summary={summary} onInfo={() => setInfoOpen(true)} />
       <CycleFields cycle={cycle} onAct={act} />
@@ -278,9 +278,9 @@ function CycleSummary({ cycle, summary, onInfo }: { cycle: Cycle; summary: Cycle
   const rows = summaryRows(cycle, summary);
   const outside = datesOutsideCycle(cycle);
   return (
-    <section class="card flex flex-col gap-1 rounded-box border border-base-300 bg-base-100 p-4 print:hidden">
+    <Card class="print:hidden">
       <div class="flex items-center justify-between">
-        <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">{t('chart.summary')}</h2>
+        <SectionTitle>{t('chart.summary')}</SectionTitle>
         <button type="button" class="btn btn-ghost btn-sm min-h-11" onClick={onInfo}>{t('components.dayForm.mucusInfo')}</button>
       </div>
       {cycle.excluded && <p class="alert alert-warning text-sm">{t('chart.excludedNotice')}</p>}
@@ -300,7 +300,7 @@ function CycleSummary({ cycle, summary, onInfo }: { cycle: Cycle; summary: Cycle
           {warning.kind === 'duplicate' ? t('warning.duplicate', { mark: warning.value ?? '' }) : t('warning.order')}
         </p>
       ))}
-    </section>
+    </Card>
   );
 }
 
@@ -315,7 +315,7 @@ function CycleFields({ cycle, onAct }: { cycle: Cycle; onAct: (ops: Parameters<t
   const set = (fields: Record<string, unknown>) => onAct([{ entity: 'cycle', key: cycle.id, set: fields }]);
   const riseValue = row.prev_cycle_rise === null ? 'auto' : row.prev_cycle_rise ? 'yes' : 'no';
   return (
-    <section class="card flex flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-4 print:hidden">
+    <Card class="print:hidden">
       <More title={t('chart.editCycle')} summary={null}>
         <label class="flex flex-col gap-1">
           <span class="text-sm font-semibold">{t('field.cycleStart')}</span>
@@ -357,7 +357,7 @@ function CycleFields({ cycle, onAct }: { cycle: Cycle; onAct: (ops: Parameters<t
           <textarea class="textarea w-full text-base" rows={2} defaultValue={row.notes ?? ''} onBlur={(e) => set({ notes: (e.target as HTMLTextAreaElement).value || null })} />
         </label>
       </More>
-    </section>
+    </Card>
   );
 }
 
@@ -396,7 +396,7 @@ function PrintSheet({ cycle, summary, now, visible }: { cycle: Cycle; summary: C
           {SOURCE_IDS.map((id) => (
             <p key={id} class="flex items-center gap-2">
               <SourceMarker marker={data.value.sources[id].marker} color="#000" size={12} />
-              {data.value.sources[id].name || t('source.defaultName', { n: id })} · {t(`codes.marker.${data.value.sources[id].marker}`)}
+              {sourceName(id)} · {t(`codes.marker.${data.value.sources[id].marker}`)}
             </p>
           ))}
           <p>{t('chart.legendFertile')}</p>
