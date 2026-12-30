@@ -7,7 +7,7 @@ import {
   datesOutsideCycle,
 } from './cycles';
 import { computedPrevCycleRise, lastMenstruationDay } from './derive';
-import { type MarkWarning, lutealLength, markWarnings, mucusPeak, thirdHighDay, tempKey } from './marks';
+import { type MarkWarning, cervixPeak, lutealLength, markWarnings, mucusPeak, thirdHighDay, tempKey } from './marks';
 import type { Dataset, SourceId } from './types';
 
 // Only completed, non-excluded cycles count for totals and source evaluation.
@@ -25,6 +25,9 @@ export interface CycleSummary {
   mucusPeak: string | null;
   mucusPeakCycleDay: number | null;
   mucusPeakPlus3: string | null;
+  cervixPeak: string | null;
+  cervixPeakCycleDay: number | null;
+  cervixPeakPlus3: string | null;
   thirdHighDay: Record<SourceId, string | null>;
   lutealLength: Record<SourceId, number | null>;
   peakToThirdHigh: Record<SourceId, number | null>;
@@ -47,6 +50,7 @@ function previousCyclesForStats(data: Dataset, cycles: Cycle[], cycle: Cycle): C
 
 export function cycleSummary(data: Dataset, cycles: Cycle[], cycle: Cycle, today: string): CycleSummary {
   const peak = mucusPeak(data, cycle);
+  const cervix = cervixPeak(data, cycle);
   const thirdHigh = perSource((s) => thirdHighDay(data, cycle, s));
   const lengths = previousCyclesForStats(data, cycles, cycle).map(completedLength);
   const shortest = lengths.length > 0 ? Math.min(...lengths) : null;
@@ -56,6 +60,9 @@ export function cycleSummary(data: Dataset, cycles: Cycle[], cycle: Cycle, today
     mucusPeak: peak,
     mucusPeakCycleDay: peak === null ? null : daysBetween(cycle.start, peak) + 1,
     mucusPeakPlus3: peak === null ? null : addDays(peak, 3),
+    cervixPeak: cervix,
+    cervixPeakCycleDay: cervix === null ? null : daysBetween(cycle.start, cervix) + 1,
+    cervixPeakPlus3: cervix === null ? null : addDays(cervix, 3),
     thirdHighDay: thirdHigh,
     lutealLength: perSource((s) => lutealLength(data, cycle, s)),
     peakToThirdHigh: perSource((s) => peakToThird(peak, thirdHigh[s])),

@@ -8,7 +8,7 @@ const A = 'a0000000-0000-4000-8000-000000000001';
 const data = makeData({
   cycles: { [A]: cycle('2026-06-01') },
   days: {
-    '2026-06-01': day({ bleeding: 'bleeding', mucus_features: ['cloudy', 'clear'], chart_note: 'morning' }),
+    '2026-06-01': day({ bleeding: 'bleeding', mucus_features: ['cloudy', 'clear'], cervix_opening: 'open', mark_cervix: 'P', chart_note: 'morning' }),
   },
   temps: {
     '2026-06-02/1': reading(3645, { mark: '1' }),
@@ -27,6 +27,9 @@ const labels: Record<string, string> = {
   'codes.mucus_feature.cloudy': 'Mętny',
   'codes.mucus_feature.clear': 'Przejrzysty',
   'codes.bleeding.bleeding': 'Krwawienie',
+  'csv.cervixOpening': 'Rozwarcie',
+  'csv.cervixMark': 'Oznaczenie szyjki',
+  'codes.cervix_opening.open': 'Otwarta',
 };
 const label = (key: string) => labels[key] ?? key;
 const sourceName = (s: '1' | '2') => (s === '1' ? 'Usta X' : 'Pomiar 2');
@@ -79,6 +82,15 @@ describe('buildCsv', () => {
     const [first, second] = rows(csv, ',');
     expect(first[header.indexOf('Krwawienie')]).toBe('Krwawienie');
     expect(second[header.indexOf('Pominięty Pomiar 2')]).toBe('1');
+  });
+
+  it('writes the cervix observation and its mark', () => {
+    const csv = buildCsv(data, buildCycles(data), 'en', label, sourceName);
+    const header = csv.slice(1).split('\r\n')[0].split(',');
+    const [first, second] = rows(csv, ',');
+    expect(first[header.indexOf('Rozwarcie')]).toBe('Otwarta');
+    expect(first[header.indexOf('Oznaczenie szyjki')]).toBe('P');
+    expect(second[header.indexOf('Rozwarcie')]).toBe('');
   });
 
   it('quotes fields that contain the separator, quotes or line breaks', () => {

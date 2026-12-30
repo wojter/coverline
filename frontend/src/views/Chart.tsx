@@ -13,14 +13,14 @@ import { Heading } from '../components/Heading';
 import { TokenBanner } from '../components/TokenBanner';
 import { cycles, data } from '../data/state';
 import { save } from '../data/store';
-import { assignMarkOps, markOf, removeMarkOps, tempKey, type Track } from '../domain/marks';
+import { assignMarkOps, isSourceTrack, markOf, removeMarkOps, tempKey, trackMarks, type Track } from '../domain/marks';
 import { CHART } from '../components/chart/layout';
 import { type Cycle, cycleAt, datesOutsideCycle, moveStartOps, setEndDateOps } from '../domain/cycles';
 import { daysBetween, isDate, today } from '../domain/dates';
 import { cycleSummary, type CycleSummary } from '../domain/stats';
 import { suggestFirstHfMucusDay, suggestFirstMucusDay } from '../domain/derive';
 import { parseTempInput } from '../domain/tempInput';
-import { BLEEDING, INTENTION, MUCUS_MARK, SOURCE_IDS, TEMP_MARK, type Intention, type SourceId } from '../domain/types';
+import { BLEEDING, INTENTION, SOURCE_IDS, type Intention, type SourceId } from '../domain/types';
 import { formatDate, formatNumber, formatTemp, t } from '../i18n';
 import { MucusInfo } from '../components/MucusInfo';
 
@@ -109,7 +109,7 @@ function CycleScreen({ cycle, today: now }: { cycle: Cycle; today: string }) {
   }
 
   function tapMark(date: string) {
-    if (track !== 'mucus' && !data.value.temps[tempKey(date, track)]) {
+    if (isSourceTrack(track) && !data.value.temps[tempKey(date, track)]) {
       return setMessage(t('components.dayForm.noReadingForMark'));
     }
     const current = markOf(data.value, track, date);
@@ -188,8 +188,8 @@ function CycleScreen({ cycle, today: now }: { cycle: Cycle; today: string }) {
         )}
         {mode === 'marks' && (
           <div class="flex flex-col gap-3">
-            <PillChoice<Track> options={['mucus', '1', '2'] as const} value={track} label={(id) => (id === 'mucus' ? t('chart.track.mucus') : sourceName(id))} onChange={(value) => setTrack(value ?? 'mucus')} ariaLabel={t('chart.track.title')} />
-            <PillChoice<string> options={track === 'mucus' ? MUCUS_MARK : TEMP_MARK} value={markValue} label={(code) => code} onChange={(code) => code && setMarkValue(code)} ariaLabel={t('chart.track.title')} />
+            <PillChoice<Track> options={['mucus', '1', '2'] as const} value={track} label={(id) => (isSourceTrack(id) ? sourceName(id) : t('chart.track.mucus'))} onChange={(value) => setTrack(value ?? 'mucus')} ariaLabel={t('chart.track.title')} />
+            <PillChoice<string> options={trackMarks(track)} value={markValue} label={(code) => code} onChange={(code) => code && setMarkValue(code)} ariaLabel={t('chart.track.title')} />
           </div>
         )}
       </Card>
