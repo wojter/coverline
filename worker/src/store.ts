@@ -167,7 +167,10 @@ export class Store {
           this.upsertRow(TABLES.cycle, { id }, row as unknown as Record<string, unknown>, now);
         }
         for (const [date, row] of Object.entries(payload.days)) {
-          this.upsertRow(TABLES.day, { date }, row as unknown as Record<string, unknown>, now);
+          // A schema 1 export still has day notes, which no longer exist (D27).
+          const day: Record<string, unknown> = { ...row };
+          delete day.notes;
+          this.upsertRow(TABLES.day, { date }, day, now);
         }
         for (const [key, row] of Object.entries(payload.temps)) {
           this.upsertRow(TABLES.temp, keyValues('temp', key), row as unknown as Record<string, unknown>, now);

@@ -112,7 +112,6 @@ function buildColumns(
     ),
     { title: label('csv.mucusMark'), value: (r) => r.day?.mark_mucus ?? '' },
     { title: label('csv.chartNote'), value: (r) => r.day?.chart_note ?? '' },
-    { title: label('csv.notes'), value: (r) => r.day?.notes ?? '' },
   ];
 }
 

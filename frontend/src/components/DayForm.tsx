@@ -14,10 +14,9 @@ import type { DayDraft } from '../form/useDayDraft';
 import type { Track } from '../domain/marks';
 import { BLEEDING, DISTURBANCE, INTERCOURSE, MUCUS_FEATURE, MUCUS_MARK, MUCUS_QUALITY, SENSATION, SOURCE_IDS, SYMPTOM, TEMP_MARK, type SourceId } from '../domain/types';
 import { derivedMucusQuality, mucusQuality } from '../domain/derive';
+import { CHART_NOTE_MAX } from '../data/apply';
 import { data } from '../data/state';
 import { t } from '../i18n';
-
-const LENGTH_LIMIT = 30;
 
 export function DayForm({ draft, variant }: { draft: DayDraft; variant: 'full' | 'quick' }) {
   const full = variant === 'full';
@@ -183,16 +182,12 @@ function NotesSection({ draft }: { draft: DayDraft }) {
           class="input w-full"
           value={note}
           onInput={(event) => {
-            const value = [...(event.target as HTMLInputElement).value].slice(0, LENGTH_LIMIT).join('');
+            const value = [...(event.target as HTMLInputElement).value].slice(0, CHART_NOTE_MAX).join('');
             draft.typeField('chart_note', value);
           }}
           onBlur={() => void draft.commit()}
         />
-        <span class="self-end text-xs tabular-nums opacity-70">{t('components.dayForm.counter', { count: length, max: LENGTH_LIMIT })}</span>
-      </label>
-      <label class="flex flex-col gap-1">
-        <span class="text-sm font-semibold">{t('field.notes')}</span>
-        <textarea class="textarea w-full" rows={3} value={draft.day.notes ?? ''} onInput={(event) => draft.typeField('notes', (event.target as HTMLTextAreaElement).value)} onBlur={() => void draft.commit()} />
+        <span class="self-end text-xs tabular-nums opacity-70">{t('components.dayForm.counter', { count: length, max: CHART_NOTE_MAX })}</span>
       </label>
     </Card>
   );

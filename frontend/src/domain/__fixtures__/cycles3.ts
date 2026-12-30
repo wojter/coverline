@@ -32,12 +32,15 @@ const emptyDay = {
   mucus_features: null,
   mucus_atypical: null,
   mucus_quality_override: null,
+  cervix_position: null,
+  cervix_opening: null,
+  cervix_firmness: null,
   symptoms: null,
   intercourse: null,
   disturbances: null,
   chart_note: null,
   mark_mucus: null,
-  notes: null,
+  mark_cervix: null,
 } as const;
 
 const reading = (value: number, mark: string | null = null, excluded = false) => ({ value, excluded, mark });
@@ -60,7 +63,7 @@ export const dataset = {
     '2026-06-05': { ...emptyDay, bleeding: 'bleeding' },
     '2026-06-06': { ...emptyDay, bleeding: 'spotting' },
     '2026-06-16': { ...emptyDay, mucus_sensation: 'wet', mark_mucus: 'P' },
-    '2026-07-02': { ...emptyDay, notes: 'przerwa w obserwacji' },
+    '2026-07-02': { ...emptyDay, chart_note: 'przerwa w obserwacji' },
     '2026-07-05': { ...emptyDay, bleeding: 'spotting' },
     '2026-07-06': { ...emptyDay, bleeding: 'bleeding' },
     '2026-07-07': { ...emptyDay, bleeding: 'bleeding' },

@@ -8,7 +8,7 @@ const A = 'a0000000-0000-4000-8000-000000000001';
 const data = makeData({
   cycles: { [A]: cycle('2026-06-01') },
   days: {
-    '2026-06-01': day({ bleeding: 'bleeding', mucus_features: ['cloudy', 'clear'], notes: 'morning' }),
+    '2026-06-01': day({ bleeding: 'bleeding', mucus_features: ['cloudy', 'clear'], chart_note: 'morning' }),
   },
   temps: {
     '2026-06-02/1': reading(3645, { mark: '1' }),
@@ -84,7 +84,7 @@ describe('buildCsv', () => {
   it('quotes fields that contain the separator, quotes or line breaks', () => {
     const quoted = makeData({
       cycles: { [A]: cycle('2026-06-01') },
-      days: { '2026-06-01': day({ notes: 'say "hi", next\nline' }) },
+      days: { '2026-06-01': day({ chart_note: 'say "hi", next\nline' }) },
     });
     const csv = buildCsv(quoted, buildCycles(quoted), 'en', label, sourceName);
     expect(csv).toContain('"say ""hi"", next\nline"');

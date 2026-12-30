@@ -15,8 +15,8 @@ vi.mock('idb-keyval', () => ({
 
 type Store = typeof import('./store');
 
-const dayOp: Op = { entity: 'day', key: '2026-11-18', set: { notes: 'a' } };
-const otherOp: Op = { entity: 'day', key: '2026-11-18', set: { notes: 'b' } };
+const dayOp: Op = { entity: 'day', key: '2026-11-18', set: { chart_note: 'a' } };
+const otherOp: Op = { entity: 'day', key: '2026-11-18', set: { chart_note: 'b' } };
 
 // Controls what the fake server answers. Reset before each test.
 let server: {
@@ -142,7 +142,7 @@ describe('saving', () => {
 
   it('applies valid ops locally before any sync', async () => {
     await store.save([dayOp]);
-    expect(store.data.value.days['2026-11-18']?.notes).toBe('a');
+    expect(store.data.value.days['2026-11-18']?.chart_note).toBe('a');
     expect(store.lastSaved.value).toBe('local');
   });
 });
@@ -181,10 +181,10 @@ describe('sync', () => {
 
   it('moves rejected ops to failed and lets the user retry them', async () => {
     await connected();
-    server.rejected = [{ index: 0, error: 'notes: invalid' }];
+    server.rejected = [{ index: 0, error: 'chart_note: invalid' }];
     await store.save([dayOp]);
     await store.syncNow();
-    expect(store.failed.value).toEqual([{ op: dayOp, error: 'notes: invalid' }]);
+    expect(store.failed.value).toEqual([{ op: dayOp, error: 'chart_note: invalid' }]);
     expect(store.outbox.value).toEqual([]);
 
     server.rejected = [];
@@ -237,6 +237,6 @@ describe('sync', () => {
     await store.syncNow();
     expect(postedOps()).toEqual([[dayOp], [otherOp]]);
     expect(store.outbox.value).toEqual([]);
-    expect(store.data.value.days['2026-11-18']?.notes).toBe('b');
+    expect(store.data.value.days['2026-11-18']?.chart_note).toBe('b');
   });
 });

@@ -33,7 +33,7 @@ describe('applyOp', () => {
 
   it('never mutates the input', () => {
     const before = JSON.stringify(data);
-    applyOp(data, { entity: 'day', key: '2026-11-18', set: { notes: 'a' } });
+    applyOp(data, { entity: 'day', key: '2026-11-18', set: { chart_note: 'a' } });
     expect(JSON.stringify(data)).toBe(before);
   });
 
