@@ -4,19 +4,103 @@ on:
   push:
     branches: [master]
   workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag, or commit to deploy (empty = selected branch)
+        required: false
+        type: string
+      bump:
+        description: SemVer bump when version is empty
+        required: false
+        default: patch
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+      version:
+        description: Explicit version tag (e.g. v1.0.0; overrides bump)
+        required: false
+        type: string
+      create_release:
+        description: Create matching Git tag and GitHub Release
+        required: false
+        default: true
+        type: boolean
 
 concurrency:
   group: deploy-coverline
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0
+
+      - name: Compute release version
+        id: ver
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_BUMP: ${{ inputs.bump || 'patch' }}
+          INPUT_REF: ${{ inputs.ref }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          short_sha=$(git rev-parse --short HEAD)
+          commit_sha=$(git rev-parse HEAD)
+          branch="${INPUT_REF:-$REF_NAME}"
+          branch="${branch#refs/heads/}"
+          branch="${branch#origin/}"
+
+          if [ -n "$INPUT_VERSION" ]; then
+            if ! [[ "$INPUT_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+              echo "Invalid version '$INPUT_VERSION' (expected vX.Y.Z or vX.Y.Z-pre)" >&2
+              exit 1
+            fi
+            version="$INPUT_VERSION"
+          else
+            latest=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
+            if [ -z "$latest" ]; then
+              next="v0.1.0"
+            else
+              IFS='.' read -r maj min pat <<< "${latest#v}"
+              case "$INPUT_BUMP" in
+                major) next="v$((maj + 1)).0.0" ;;
+                minor) next="v${maj}.$((min + 1)).0" ;;
+                *)     next="v${maj}.${min}.$((pat + 1))" ;;
+              esac
+            fi
+            if [ "$branch" = "master" ]; then
+              version="$next"
+            else
+              slug=$(printf '%s' "$branch" | tr '/_' '-' | tr -cd 'a-zA-Z0-9-' | sed 's/^-*//;s/-*$//' | cut -c1-20)
+              version="${next}-${slug:-branch}.${short_sha}"
+            fi
+          fi
+
+          if git rev-parse "refs/tags/$version" >/dev/null 2>&1; then
+            echo "Tag $version already exists" >&2
+            exit 1
+          fi
+
+          prerelease="false"
+          if [[ "$version" == *-* ]]; then
+            prerelease="true"
+          fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "short_sha=$short_sha" >> "$GITHUB_OUTPUT"
+          echo "commit_sha=$commit_sha" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+          echo "Release version: $version ($short_sha, prerelease=$prerelease)"
 
       - uses: actions/setup-node@v4
         with:
@@ -37,11 +121,43 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx wrangler deploy
+        run: |
+          npx wrangler deploy \
+            --tag "${{ steps.ver.outputs.version }}" \
+            --message "${{ steps.ver.outputs.version }} (${{ steps.ver.outputs.short_sha }})" \
+            --var "APP_VERSION:${{ steps.ver.outputs.version }}"
 
       - name: Verify /api/health
         if: vars.HEALTH_URL != ''
+        env:
+          EXPECTED_VERSION: ${{ steps.ver.outputs.version }}
         run: |
-          status=$(curl -sS -o /tmp/health.txt -w "%{http_code}" "${{ vars.HEALTH_URL }}")
-          body=$(cat /tmp/health.txt)
-          test "$status" = "200" && test "$body" = "ok"
+          set -euo pipefail
+          for i in $(seq 1 10); do
+            status=$(curl -sS -D /tmp/health.hdr -o /tmp/health.txt -w "%{http_code}" "${{ vars.HEALTH_URL }}")
+            body=$(cat /tmp/health.txt)
+            got=$(awk -F': ' 'tolower($1)=="x-app-version"{print $2}' /tmp/health.hdr | tr -d '\r')
+            if [ "$status" = "200" ] && [ "$body" = "ok" ] && [ "$got" = "$EXPECTED_VERSION" ]; then
+              echo "Health OK: $got"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Health check failed: status=$status body=$body version=$got (expected $EXPECTED_VERSION)" >&2
+          exit 1
+
+      - name: Create GitHub Release
+        if: github.event_name == 'push' || inputs.create_release == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          args=(
+            "${{ steps.ver.outputs.version }}"
+            --target "${{ steps.ver.outputs.commit_sha }}"
+            --title "${{ steps.ver.outputs.version }}"
+            --generate-notes
+          )
+          if [ "${{ steps.ver.outputs.prerelease }}" = "true" ]; then
+            args+=(--prerelease)
+          fi
+          gh release create "${args[@]}"
