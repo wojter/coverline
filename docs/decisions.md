@@ -22,6 +22,7 @@ Status: **accepted** unless marked otherwise.
 
 ## D3. Python backend despite a TS domain
 
+- **Status:** superseded by D26
 - **Decision:** FastAPI with stdlib `sqlite3` and no ORM.
 - **Why:** the stack was chosen up front. The server is small (validation, storage, sync, backup), so the second language costs little.
 
@@ -77,6 +78,7 @@ Status: **accepted** unless marked otherwise.
 
 - **Decision:** production accepts only verified Access JWTs. Development uses `AUTH_MODE=dev` with a separate DB.
 - **Why:** inside Docker, a request from localhost and one from `cloudflared` cannot be reliably told apart.
+- **Note (D26):** the Docker reason is gone; the rule stays. The Worker refuses `AUTH_MODE=dev` unless `ENV=dev`.
 
 ## D10. Earlier requirements draft is superseded
 
@@ -220,3 +222,16 @@ Where the spec leaves room, it is read as follows:
   - Durable Object SQLite provides synchronous `transactionSync()`, single-threaded serialization, `STRICT` tables, `eu` jurisdiction, and 30-day built-in PITR (unlike D1 Free: 7-day Time Travel, no `BEGIN`/`SAVEPOINT`).
   - Keeping the Python `backend/` and `master` branch untouched guarantees a clean rollback path.
 - **Supersedes (once accepted and cut over):** D3, D9 deployment details in A9; extends D4 for Stage 2.
+
+## D26. The Worker is the only server
+
+- **Status:** accepted (owner, after the D25 cutover)
+- **Decision:**
+  - Remove the Python API (`backend/`), its Docker deployment (`Dockerfile`, `compose.yaml`, `cloudflared`, `.env.example`) and the host backup (`ops/`, restic). The Worker in `worker/` is the only server, locally (`wrangler dev`) and in production.
+  - Rollback: the git tag `docker-final` (commit `cb78d15`, the last commit before the Worker) holds the complete Docker setup.
+  - The one-time migration helper `worker/scripts/export_sqlite.py` is removed. `/api/import` stays as the restore path: a JSON export (`/api/export.json`) can be loaded into an empty Durable Object, still gated by a temporary `IMPORT_SECRET`.
+  - The demo seed moves to `scripts/dev_seed.py` (Python stdlib only, no uv) and targets the local Worker.
+  - Backups are the Durable Object's 30-day point-in-time recovery plus the JSON export kept by the owner.
+- **Why:** production has run on the Worker since the D25 cutover. A second server doubled the code, the tests, the CI toolchain and the docs for a rollback that git already provides.
+- **Accepted trade-off:** there is no automated offsite backup until it is added in a later phase.
+- **Supersedes:** D3; the "keep the Python `backend/`" point of D25.
