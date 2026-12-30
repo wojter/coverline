@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
-import { TRACKS, assignMarkOps, markOf, removeMarkOps, type Track } from '../domain/marks';
+import { TRACKS, assignMarkOps, markOf, removeMarkOps, tempKey, type Track } from '../domain/marks';
 import { cycles, data } from '../data/state';
 import { save } from '../data/store';
 import { SOURCE_IDS, emptyDayRow, type DayRow, type Op, type SourceId } from '../domain/types';
@@ -61,7 +61,7 @@ export function useDayDraft(date: string) {
   }
 
   function temp(source: SourceId) {
-    const reading = data.value.temps[`${date}/${source}`];
+    const reading = data.value.temps[tempKey(date, source)];
     const change = draft.temps[source] ?? {};
     return {
       hasReading: reading !== undefined,
@@ -106,7 +106,7 @@ export function useDayDraft(date: string) {
     for (const source of SOURCE_IDS) {
       const change = snapshot.temps[source];
       if (!change) continue;
-      const built = tempOps(change, data.value.temps[`${date}/${source}`], date, source);
+      const built = tempOps(change, data.value.temps[tempKey(date, source)], date, source);
       if (built.invalid) {
         result = 'invalid';
         continue;
@@ -151,7 +151,6 @@ export function useDayDraft(date: string) {
     markValue,
     setMark,
     commit,
-    save: commit,
     status,
     dirty: isDirty,
   };

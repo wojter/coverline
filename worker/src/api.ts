@@ -1,4 +1,4 @@
-import { authenticate, AuthError, type AuthEnv, type KeyResolver } from './auth';
+import { authenticate, AuthError, defaultLog, type AuthEnv, type KeyResolver } from './auth';
 import type { BatchResult, ExportPayload, ImportResult } from './store';
 import type { Dataset } from '../../frontend/src/domain/types';
 
@@ -158,9 +158,4 @@ function jsonResponse(body: unknown, status: number, extra: Record<string, strin
     status,
     headers: { 'Content-Type': 'application/json', ...extra },
   });
-}
-
-function defaultLog(level: 'info' | 'warn', message: string): void {
-  if (level === 'warn') console.warn(message);
-  else console.info(message);
 }

@@ -1,4 +1,4 @@
-import { clearReadingOp, excludeReadingOp, type Track } from '../domain/marks';
+import { clearReadingOp, excludeReadingOp, tempKey, type Track } from '../domain/marks';
 import { parseTempInput } from '../domain/tempInput';
 import type { DayRow, Op, SourceId, TempRow } from '../domain/types';
 
@@ -28,7 +28,7 @@ export function fieldOps(fields: Partial<DayRow>, date: string): Op[] {
 }
 
 export function tempOps(change: TempDraft, reading: TempRow | undefined, date: string, source: SourceId): { ops: Op[]; invalid: boolean } {
-  const key = `${date}/${source}`;
+  const key = tempKey(date, source);
   if (change.clear) return { ops: [clearReadingOp(date, source)], invalid: false };
   const ops: Op[] = [];
   let touched = false;

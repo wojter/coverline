@@ -4,11 +4,10 @@ import { Route, LocationProvider, Router, lazy, useLocation } from 'preact-iso';
 import { ConnectScreen } from './components/ConnectScreen';
 import { Dock, TopTabs } from './components/Nav';
 import { UpdateToast } from './components/UpdateToast';
-import { Page } from './components/Page';
+import { Heading } from './components/Heading';
 import { init } from './data/store';
 import { meta, ready } from './data/state';
-import { lang } from './i18n';
-import { t } from './i18n';
+import { lang, t } from './i18n';
 import { watchTheme } from './theme';
 
 const Today = lazy(() => import('./views/Today'));
@@ -67,5 +66,5 @@ function Shell() {
 }
 
 function NotFound() {
-  return <Page title={t('app.notFound')} />;
+  return <Heading title={t('app.notFound')} />;
 }

@@ -246,7 +246,6 @@ Op rules (implemented once in `frontend/src/data/apply.ts`, run by the client an
 9. `POST /sync` returns `{version, rejected: [{index, error}]}`. `index` points into the sent ops. `error` is display text that names the field and never echoes the value. Tests compare only the indexes.
 
 Fixtures in `fixtures/`:
-- `dataset.sample.json`: a valid dataset with two cycles, used by client tests and as an example.
 - `ops.cases.json`: `{seed, cases: [{name, before, ops, after, rejected}]}`, run by `data/apply.test.ts` and `worker/src/worker.test.ts`.
   - `seed` is a fresh database: both seeded sources (D18), the default settings, no cycles, days or temps.
   - A case's starting data is `{...seed, ...before}` and the expected result is `{...start, ...after}`: a map given in the case replaces that whole map, a missing one is inherited. `before` and `after` may be omitted.
@@ -254,7 +253,7 @@ Fixtures in `fixtures/`:
 
 ## 6. Client data and sync
 
-IndexedDB holds four keys: `data` (the whole dataset), `outbox` (pending ops), `failed` (rejected ops) and `meta` (token, ETag, local schema version, language, theme; see D16).
+IndexedDB holds four keys: `data` (the whole dataset), `outbox` (pending ops), `failed` (rejected ops) and `meta` (token, ETag, language, theme, storage persistence; see D16). A change to this layout must add a migration of the stored keys.
 
 1. **Save:** apply the op to `data` in memory, then write `data` and `outbox` together with `setMany`. Update the signals and start a sync. The UI shows "saved locally", then "synced".
 2. **Sync:**
@@ -265,10 +264,9 @@ IndexedDB holds four keys: `data` (the whole dataset), `outbox` (pending ops), `
    - 401, 403 or `opaqueredirect` (fetch with `redirect: 'manual'`): show a "token invalid or expired" banner and keep the outbox.
 4. **Triggers:** app start, after a save, the `online` event, `visibilitychange` to visible, and the manual button in F6.
 5. **Conflicts:** last write wins per field. Unsent local edits win over server data. Retrying an op that was already applied is harmless. Cross-row results of a merge (a mark used twice in a cycle, a cycle date outside its cycle) are shown as warnings (spec 2.1, 2.5), never fixed silently.
-6. **Local schema:** on start, run migrations on `meta.schema`.
-7. **App updates:** show an "update available" toast and reload only when the user taps it, never while a form has unsaved input.
-8. **Storage:** call `navigator.storage.persist()` on first run and show the result in F6.
-9. **Today:** the device's local date.
+6. **App updates:** show an "update available" toast and reload only when the user taps it, never while a form has unsaved input.
+7. **Storage:** call `navigator.storage.persist()` once, on first run.
+8. **Today:** the device's local date.
 
 ## 7. Code layout
 

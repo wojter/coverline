@@ -12,7 +12,7 @@ import { Heading } from '../components/Heading';
 import { TokenBanner } from '../components/TokenBanner';
 import { cycles, data } from '../data/state';
 import { save } from '../data/store';
-import { assignMarkOps, markOf, removeMarkOps, tempKey } from '../domain/marks';
+import { assignMarkOps, markOf, removeMarkOps, tempKey, type Track } from '../domain/marks';
 import { CHART } from '../components/chart/layout';
 import { type Cycle, cycleAt, datesOutsideCycle, moveStartOps, setEndDateOps } from '../domain/cycles';
 import { daysBetween, isDate, today } from '../domain/dates';
@@ -22,10 +22,8 @@ import { parseTempInput } from '../domain/tempInput';
 import { BLEEDING, INTENTION, MUCUS_MARK, SOURCE_IDS, TEMP_MARK, type Intention, type SourceId } from '../domain/types';
 import { formatDate, formatNumber, formatTemp, t } from '../i18n';
 import { MucusInfo } from '../components/MucusInfo';
-import { Day1Prompt } from '../components/Day1Prompt';
 
 type Mode = 'normal' | 'coverline' | 'fertile' | 'marks';
-type Track = 'mucus' | SourceId;
 
 export default function ChartView({ date }: { date?: string }) {
   const { route } = useLocation();

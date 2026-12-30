@@ -196,7 +196,6 @@ function CycleCard() {
 
 function DataCard() {
   const [jsonError, setJsonError] = useState<string | null>(null);
-  const connected = Boolean(meta.value.token);
   const stamp = today();
   function csv() {
     const label = (key: string) => t(key);
@@ -217,9 +216,8 @@ function DataCard() {
     <Card title={t('settings.data.title')}>
       <div class="flex flex-wrap gap-2">
         <button type="button" class="btn btn-outline min-h-11 rounded-full" onClick={csv}>{t('settings.data.csv')}</button>
-        <button type="button" class="btn btn-outline min-h-11 rounded-full" disabled={!connected} onClick={() => void json()}>{t('settings.data.json')}</button>
+        <button type="button" class="btn btn-outline min-h-11 rounded-full" onClick={() => void json()}>{t('settings.data.json')}</button>
       </div>
-      {!connected && <p class="text-xs opacity-70">{t('settings.data.jsonNeedsConnection')}</p>}
       {jsonError && <p class="text-sm text-error">{jsonError}</p>}
       <p class="text-sm">{t('settings.data.queue', { count: outbox.value.length })}</p>
       <button type="button" class="btn btn-outline min-h-11 rounded-full self-start" onClick={() => void syncNow()}>{t('sync.now')}</button>
@@ -244,8 +242,7 @@ function DataCard() {
 }
 
 function ConnectionCard() {
-  const saved = meta.value.token;
-  if (!saved) return null;
+  const saved = meta.value.token ?? '';
   return (
     <Card title={t('settings.connection.title')}>
       <p class="text-sm">{device.value ? t('settings.connection.connectedAs', { device: device.value }) : t('settings.connection.notConnected')}</p>

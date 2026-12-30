@@ -1,6 +1,5 @@
 import type { Ref } from 'preact';
 import { X } from 'lucide-preact';
-import { ToggleRow } from './ToggleRow';
 import { SourceMarker } from './SourceMarker';
 import { isInRange, parseTempInput } from '../domain/tempInput';
 import type { Marker, SourceId, SourceRow } from '../domain/types';

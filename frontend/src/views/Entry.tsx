@@ -47,7 +47,7 @@ function EntryForm({ date }: { date: string }) {
         </div>
       </nav>
       <DayForm draft={draft} variant="full" day1={{ checked: isCycleStart(date), onToggle: toggleDay1 }} />
-      <SaveBar onSave={() => void draft.save()} status={draft.status} disabled={!draft.dirty} />
+      <SaveBar onSave={() => void draft.commit()} status={draft.status} disabled={!draft.dirty} />
       {request && <Day1Prompt request={request} onDone={() => setRequest(null)} />}
     </div>
   );

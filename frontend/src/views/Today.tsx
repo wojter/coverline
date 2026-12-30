@@ -14,6 +14,7 @@ import { type Cycle, cycleAt } from '../domain/cycles';
 import { addDays, daysBetween, today } from '../domain/dates';
 import { mucusQuality } from '../domain/derive';
 import type { DayRow } from '../domain/types';
+import { tempKey } from '../domain/marks';
 import { ringAverage } from '../domain/stats';
 import { SOURCE_IDS, type Bleeding, type SourceId } from '../domain/types';
 import { formatDate, formatTemp, t } from '../i18n';
@@ -29,7 +30,7 @@ export default function Today() {
   const fertile = current && current.row.fertile_start && current.row.fertile_end ? fertileSegment(current.row.fertile_start, current.row.fertile_end, current.start) : null;
   const todayRow = draft.day;
   const quality = todayQuality(todayRow);
-  const hasEntry = Boolean(quality || todayRow.bleeding || SOURCE_IDS.some((source) => data.value.temps[`${date}/${source}`]));
+  const hasEntry = Boolean(quality || todayRow.bleeding || SOURCE_IDS.some((source) => data.value.temps[tempKey(date, source)]));
 
   function toggleDay1() {
     const next = requestDay1(date);
@@ -69,14 +70,14 @@ export default function Today() {
           {t('today.fullForm')}
         </a>
       </div>
-      <SaveBar onSave={() => void draft.save()} status={draft.status} disabled={!draft.dirty} />
+      <SaveBar onSave={() => void draft.commit()} status={draft.status} disabled={!draft.dirty} />
       {request && <Day1Prompt request={request} onDone={() => setRequest(null)} />}
     </div>
   );
 }
 
 function TodayTemp({ date, source }: { date: string; source: SourceId }) {
-  const reading = data.value.temps[`${date}/${source}`];
+  const reading = data.value.temps[tempKey(date, source)];
   if (!reading) return null;
   const row = data.value.sources[source];
   return (
