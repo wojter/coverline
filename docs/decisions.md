@@ -204,7 +204,7 @@ Where the spec leaves room, it is read as follows:
 
 ## D25. Cloudflare Workers + SQLite Durable Object hosting (Stage 1) and invite-only multi-user path (Stage 2)
 
-- **Status:** proposed
+- **Status:** accepted
 - **Decision:**
   - **Stage 1 (this branch):** move hosting from home Docker + `cloudflared` to a single TypeScript Cloudflare Worker on the **Workers Free** plan ($0/mo):
     - **Static PWA:** served via Workers Static Assets (`not_found_handling: "single-page-application"`, `run_worker_first: ["/api/*"]`) with security and cache headers in `frontend/public/_headers`.
